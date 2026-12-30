@@ -18,6 +18,14 @@ export function setupDevice(signal,initial={}) {
   let frame=0,scrollDirty=true,progress=0, aimX=0,aimY=0,x=0,y=0,manualAt=initial.id?scrollY:null,firstFrame=true
   let lastScroll=scrollY, userScrollUntil=0
   const cover=screen.querySelector('.cover')
+  // 浏览目录时优先复用缩略图，详情截图到达前不重复下载大图。
+  function updateCover(full=false){
+    const image=rows[index].querySelector('img')
+    const target=inIndex&&!full?image.src:image.dataset.full||image.src
+    if(cover.src===new URL(target,document.baseURI).href)return
+    cover.hidden=false
+    cover.src=target
+  }
   function backupCover(){
     const thumbnail=rows[index].querySelector('img')
     if(cover.src!==thumbnail.src)cover.src=thumbnail.src
@@ -48,7 +56,10 @@ export function setupDevice(signal,initial={}) {
       const image=new Image()
       image.alt=''
       image.src=path
-      try {await image.decode()} catch {return}
+      try {await image.decode()} catch {
+        if(lastShot===path&&!signal.aborted)updateCover(true)
+        return
+      }
       if(lastShot!==path||signal.aborted)return
       slot.replaceChildren(image)
       screen.classList.add('has-shot')
@@ -85,9 +96,7 @@ export function setupDevice(signal,initial={}) {
     const openButton=get('.view-key')
     openButton.setAttribute('aria-label',openButton.textContent.trim()+' '+title)
     if(changed){
-      cover.hidden=false
-      const image=row.querySelector('img')
-      cover.src=image.dataset.full||image.src
+      updateCover()
       screen.querySelector('.current-name').textContent=title
       screen.querySelector('.step').textContent=String(i+1).padStart(2,'0')
       for(const link of [screen,get('.view-key')]){
@@ -110,7 +119,12 @@ export function setupDevice(signal,initial={}) {
     progress=start*start*(3-2*start)
     if(manualAt!==null&&Math.abs(scrollY-manualAt)>72)manualAt=null
     const nowInIndex=!small.matches&&bounds.top<vh*.52&&bounds.bottom>vh*.23
-    if(inIndex!==nowInIndex){inIndex=nowInIndex;updatePreview();schedule()}
+    if(inIndex!==nowInIndex){
+      inIndex=nowInIndex
+      if(!inIndex&&bounds.top>0)updateCover(true)
+      updatePreview()
+      schedule()
+    }
     // 保留焦点导致的浏览器自动对齐，滚轮或翻页操作仍可主动切换作品。
     const followScroll=!instrument.contains(document.activeElement)||performance.now()<userScrollUntil
     if(inIndex&&!gesture&&!rowHover&&!hover&&followScroll&&!dialog.open&&manualAt===null&&!media.matches&&!firstFrame&&lastScroll!==scrollY){
@@ -221,6 +235,7 @@ export function setupDevice(signal,initial={}) {
     }
     if(inIndex){
       inIndex=false
+      updateCover(true)
       updatePreview()
       manualAt=scrollY
       paused=false

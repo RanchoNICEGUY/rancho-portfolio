@@ -60,12 +60,29 @@ const loaders={
   exam:()=>import('./demos/study.js'),widgets:()=>import('./demos/study.js')
 }
 
+// 打开作品时并行获取脚本和样式。两者就绪后一次挂载，避免未排版的中间态。
+const styles=new Map()
+function demoStyles(id){
+  const name=id==='exam'||id==='widgets'?'study':id
+  if(styles.has(name))return styles.get(name)
+  const loaded=new Promise((resolve,reject)=>{
+    const link=document.createElement('link')
+    link.rel='stylesheet'
+    link.href=new URL('./demos/'+name+'.css',import.meta.url).href
+    link.onload=()=>resolve()
+    link.onerror=()=>{link.remove();styles.delete(name);reject(Error('Unavailable stylesheet'))}
+    document.head.append(link)
+  })
+  styles.set(name,loaded)
+  return loaded
+}
+
 export function showDemo(root, lang) {
   let active=true, unmount
   const id=root.dataset.demo
   if(id==='anki'||id==='templates')return cards(root,lang,id==='templates')
   root.textContent=lang==='zh'?'正在载入示例…':'Loading example…'
-  loaders[id]().then(module=>{
+  Promise.all([loaders[id](),demoStyles(id)]).then(([module])=>{
     if(!active)return
     root.replaceChildren()
     unmount=module.mount(root,lang,id)

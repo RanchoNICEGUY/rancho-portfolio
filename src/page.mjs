@@ -53,12 +53,6 @@ export function page(lang) {
  <link rel="stylesheet" href="${assets}/site.css">
  <link rel="stylesheet" href="${assets}/device.css">
  <link rel="stylesheet" href="${assets}/details.css">
- <link rel="stylesheet" href="${assets}/demos/atlas.css">
- <link rel="stylesheet" href="${assets}/demos/calc.css">
- <link rel="stylesheet" href="${assets}/demos/converter.css">
- <link rel="stylesheet" href="${assets}/demos/study.css">
- <link rel="stylesheet" href="${assets}/demos/clock.css">
- <link rel="stylesheet" href="${assets}/demos/vocabulary.css">
  <script type="module" src="${assets}/app.js"></script>
 </head>
 <body>

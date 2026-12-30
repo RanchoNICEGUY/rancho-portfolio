@@ -10,7 +10,7 @@ export const expected = new Set([
   'rancho/fonts/manrope-latin.woff2','rancho/fonts/OFL.txt',
   ...marks.map(name=>'rancho/logos/'+name),
   ...['zh','en'].flatMap(lang=>makeContent(lang).projects.map(p=>'rancho/previews/'+p.id+'-'+lang+'.png')),
-  ...makeContent('en').projects.slice(1).map(p=>'rancho/media/'+p.id+'-small.webp'),
+  ...makeContent('en').projects.map(p=>'rancho/media/'+p.id+'-small.webp'),
   ...makeContent('en').projects.map(p=>'rancho/media/'+p.id+'.webp'),
   'rancho/share/rancho-zh.png','rancho/share/rancho-en.png'
 ])

@@ -11,7 +11,7 @@ try {
   for (const id of ids) {
     if(process.argv.includes('--only')&&id!==process.argv[process.argv.indexOf('--only')+1])continue
     if(process.argv.includes('--clock')&&id!=='clock')continue
-    const sizes=id==='anki'?[[1260,735]]:[[1260,735],[252,147]]
+    const sizes=[[1260,735],[252,147]]
     for(const [width,height] of sizes){
     if(process.argv.includes('--small')&&width===1260)continue
     const image = await page.evaluate(async ({svg,width,height})=>{

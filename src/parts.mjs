@@ -81,7 +81,7 @@ export function work({t,projects,lang}){
     <div class="section-head"><h2 id="work-label">${t('Selected work','作品精选')}</h2><span class="count">${t(projects.length+' projects','共 '+projects.length+' 件')}</span></div>
     <ol class="index">
      ${projects.map((p,i)=>`<li><a href="#project-${p.id}" data-open="${p.id}" data-row="${i}" data-shot="${assets}/previews/${p.id}-${lang}.png" class="work-row">
-       <img src="${assets}/media/${p.id}${i===0?'':'-small'}.webp" data-full="${assets}/media/${p.id}.webp" width="84" height="66" loading="lazy" alt="">
+       <img src="${assets}/media/${p.id}-small.webp" data-full="${assets}/media/${p.id}.webp" width="84" height="66" loading="lazy" alt="">
        <span><strong>${p.title}</strong><span class="summary">${p.line}</span></span>
        <span class="enter">${icon('diagonal',20)}</span></a></li>`).join('')}
     </ol>
