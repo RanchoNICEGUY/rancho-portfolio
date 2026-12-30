@@ -14,6 +14,7 @@
 }
 #brief :is(input,select,textarea):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 #brief :is(input,select,textarea)[aria-invalid=true]{border-color:var(--error)}
+#brief select{height:3.125em}
 #brief textarea{resize:vertical;min-height:115px;max-height:480px}
 #brief textarea::placeholder{color:var(--quiet);opacity:1}
 #brief .consent{display:flex;gap:11px;align-items:flex-start;cursor:pointer;font-size:14px;line-height:22px;font-weight:540;margin-bottom:0}
