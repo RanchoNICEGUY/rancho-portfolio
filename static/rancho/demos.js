@@ -62,13 +62,21 @@ const loaders={
 
 // 打开作品时并行获取脚本和样式。两者就绪后一次挂载，避免未排版的中间态。
 const styles=new Map()
+const styleURLs={
+  atlas:new URL('./demos/atlas.css',import.meta.url),
+  study:new URL('./demos/study.css',import.meta.url),
+  clock:new URL('./demos/clock.css',import.meta.url),
+  vocabulary:new URL('./demos/vocabulary.css',import.meta.url),
+  calc:new URL('./demos/calc.css',import.meta.url),
+  converter:new URL('./demos/converter.css',import.meta.url),
+}
 function demoStyles(id){
   const name=id==='exam'||id==='widgets'?'study':id
   if(styles.has(name))return styles.get(name)
   const loaded=new Promise((resolve,reject)=>{
     const link=document.createElement('link')
     link.rel='stylesheet'
-    link.href=new URL('./demos/'+name+'.css',import.meta.url).href
+    link.href=styleURLs[name].href
     link.onload=()=>resolve()
     link.onerror=()=>{link.remove();styles.delete(name);reject(Error('Unavailable stylesheet'))}
     document.head.append(link)
