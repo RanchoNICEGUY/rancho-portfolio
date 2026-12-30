@@ -92,6 +92,10 @@ export function sourceProjects({t}){
     <h2 id="more-heading">${t('Also on GitHub','更多 GitHub 项目')}</h2>
     <ul>
      <li>
+      <h3>${link(github+'/rancho-portfolio',t('How I built this site','这个网站是怎么做的'))}</h3>
+      <p>${t('The project viewer is built with CSS and JavaScript. The source includes the drawings, nine working demos and the tests I use before publishing.','我用 CSS 和 JavaScript 做了这台作品浏览器。仓库里有封面插画的绘制程序、九个交互示例和上线前的测试。')}</p>
+     </li>
+     <li>
       <h3>${link(github+'/baidu-upload-watch',t('Baidu Netdisk upload monitor','百度网盘上传值守'))}</h3>
       <p>${t('A Mac script that checks the upload queue. Read the instructions first. It can retry failed uploads, resume paused ones and shut down your Mac.','这段 Mac 脚本会检查上传队列。使用前请先阅读说明，它会自动重试、恢复暂停的上传，也可能让电脑关机。')}</p>
      </li>

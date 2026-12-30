@@ -310,7 +310,7 @@ try{
     await plain.route('**/rancho/assets/'+blocked,route=>route.abort())
     await plain.goto(base+prefix+'/'+lang)
     const external=await plain.locator('#more-work a').evaluateAll(nodes=>nodes.map(node=>node.href))
-    assert.deepEqual(external,['baidu-upload-watch'].map(id=>'https://github.com/RanchoNICEGUY/'+id))
+    assert.deepEqual(external,['rancho-portfolio','baidu-upload-watch'].map(id=>'https://github.com/RanchoNICEGUY/'+id))
     assert.match(await text(plain,'#more-work li:last-child p'),/关机|shut down/)
     assert.ok(await plain.locator('#brief').isHidden())
     for(const id of ids){
