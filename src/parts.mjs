@@ -5,6 +5,7 @@ const paths = {
   arrow: 'M4 12h16m-7-7 7 7-7 7',
   diagonal: 'M5 19 19 5M6 5h13v13',
   down: 'M12 4v16m-7-7 7 7 7-7',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
   up: 'M12 20V4m-7 7 7-7 7 7',
   back: 'M20 12H4m7-7-7 7 7 7',
   left: 'm15 5-7 7 7 7', right:'m9 5 7 7-7 7',
@@ -88,16 +89,33 @@ export function work({t,projects,lang}){
   </section>`
 }
 export function sourceProjects({t}){
+  function catalog(id,title,description,download){
+    const repo=github+'/'+id
+    return `<li id="${id}">
+      <h3>${link(repo,title+'<span class="sr-only">'+t(' on GitHub',' 的 GitHub 源码')+'</span>')}</h3>
+      <p>${description}</p>
+      <a class="archive" href="${repo}/archive/refs/heads/main.zip" target="_blank" rel="noopener noreferrer">${icon('download',17)}${download}</a>
+     </li>`
+  }
   return `<section class="shell more-work" id="more-work" aria-labelledby="more-heading">
     <h2 id="more-heading">${t('Also on GitHub','更多 GitHub 项目')}</h2>
+    <p class="unpack">${t('To use either catalog offline, unzip it and open <code>index.html</code>.','解压后打开 <code>index.html</code>，即可离线浏览。')}</p>
     <ul>
+     ${catalog('rancho-projects',t('Rancho Projects','Rancho 作品目录'),
+       t('Filter 8 public projects by purpose, status or tech stack. The bilingual index lists system requirements and links to tools, releases and source code.',
+         '按用途、状态或技术栈筛选 8 个公开作品。中英文目录里列出了运行环境，也能直接找到工具、发布页和源码。'),
+       t('Download project index (ZIP)','下载作品目录（ZIP）'))}
+     ${catalog('awesome-vibe-coding','Awesome Vibe Coding',
+       t('Browse 185 repositories by task and export a Markdown shortlist. I tested specific features in 10 projects and checked the docs for 171. The other 4 are for reference pending license review.',
+         '按任务查找 185 个仓库，把收藏导出为 Markdown。10 项局部实测，171 项核对了上游说明，4 项许可待核，仅供查阅。'),
+       t('Download resource guide (ZIP)','下载资源目录（ZIP）'))}
      <li>
       <h3>${link(github+'/rancho-portfolio',t('How I built this site','这个网站是怎么做的'))}</h3>
       <p>${t('The project viewer is built with CSS and JavaScript. The source includes the drawings, nine working demos and the tests I use before publishing.','我用 CSS 和 JavaScript 做了这台作品浏览器。仓库里有封面插画的绘制程序、九个交互示例和上线前的测试。')}</p>
      </li>
-     <li>
+     <li id="baidu-upload-watch">
       <h3>${link(github+'/baidu-upload-watch',t('Baidu Netdisk upload monitor','百度网盘上传值守'))}</h3>
-      <p>${t('A Mac script that checks the upload queue. Read the instructions first. It can retry failed uploads, resume paused ones and shut down your Mac.','这段 Mac 脚本会检查上传队列。使用前请先阅读说明，它会自动重试、恢复暂停的上传，也可能让电脑关机。')}</p>
+      <p>${t('The current script only watches the upload queue by default and never shuts down your Mac. Enable <code>--retry</code> to allow up to 3 retry attempts per run. Resume paused uploads manually.','这段 Mac 脚本默认只观察上传队列，不会关机。只有启用 <code>--retry</code> 才会重试，每次运行最多尝试 3 次。暂停的上传需手动继续。')}</p>
      </li>
     </ul>
    </section>`

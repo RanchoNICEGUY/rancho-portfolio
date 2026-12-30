@@ -20,7 +20,7 @@
 | [Anki 卡片模板](https://www.lanche.website/rancho/zh#project-templates) | 对比问答卡和填空卡 |
 | [日语词汇幻灯片](https://www.lanche.website/rancho/zh#project-vocabulary) | 输入词表、调整字号和课次，导出可编辑的 PPTX |
 
-每件作品的网页示例都能在本地运行。部分链接会打开独立项目或发布说明。另有一个百度网盘上传值守脚本，仅链接源仓库，使用前请注意它可能恢复上传并让电脑关机。
+每件作品的网页示例都能在本地运行。部分链接会打开独立项目或发布说明。百度网盘上传值守脚本仅链接到源仓库。当前版默认只观察，不会关机。只有显式启用 `--retry` 才会尝试重新上传，每次运行最多 3 次。旧版可能自动恢复上传或关机，请先更新再使用。
 
 ## 本机运行
 
@@ -66,3 +66,10 @@ node scripts/proof-shots.mjs --source vocabulary
 页面语言由地址确定，切换时保留正在查看的作品和需求草稿。草稿在当前标签页中生成，只有主动复制或下载才会导出。此版本未配置收件人，网站不会代发邮件。访客的词表和需求内容都不会提交到服务器。
 
 字体、标志和项目来源见 [NOTICES.md](NOTICES.md)。公开展示不代表向第三方授予头像、品牌或其他项目的使用权。
+
+## 相关目录
+
+在[更多 GitHub 项目](https://www.lanche.website/rancho#more-work)中可以查看源码或下载 ZIP。解压后打开 `index.html`。
+
+- [Rancho Projects](https://github.com/RanchoNICEGUY/rancho-projects) 提供 8 个公开作品的中英文目录，可按用途、状态和技术栈筛选。
+- [Awesome Vibe Coding](https://github.com/RanchoNICEGUY/awesome-vibe-coding) 将 185 个公开仓库按任务分类，收藏可导出为 Markdown。10 项局部实测，171 项核对了上游说明，4 项许可待核，仅供查阅。各项目的使用条件以原仓库为准。

@@ -38,6 +38,12 @@ test('语言、分享图和脚本关闭后的正文可独立访问',async()=>{
     assert.ok(html.includes('content="'+origin+prefix+'/assets/share/rancho-'+locale+'.png"'))
     assert.doesNotMatch(html,/noindex|simulation|<script[^>]+src="https:|\/Users\/|<form\b|\/api\//)
     assert.equal(html.includes('data-mailbox='),Boolean(contactMailbox))
+    for(const id of ['rancho-projects','awesome-vibe-coding']){
+      const source='https://github.com/RanchoNICEGUY/'+id
+      assert.ok(html.includes('href="'+source+'"'))
+      assert.ok(html.includes('href="'+source+'/archive/refs/heads/main.zip"'))
+    }
+    assert.match(html,/<code>--retry<\/code>/)
     for(const p of makeContent(locale).projects){
       assert.ok(html.includes('id="project-'+p.id+'"'))
       assert.ok(html.includes('template data-id="'+p.id+'"'))

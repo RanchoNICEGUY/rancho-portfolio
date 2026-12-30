@@ -309,9 +309,28 @@ try{
     const blocked=lang==='zh'?'form.js':'app.js'
     await plain.route('**/rancho/assets/'+blocked,route=>route.abort())
     await plain.goto(base+prefix+'/'+lang)
-    const external=await plain.locator('#more-work a').evaluateAll(nodes=>nodes.map(node=>node.href))
-    assert.deepEqual(external,['rancho-portfolio','baidu-upload-watch'].map(id=>'https://github.com/RanchoNICEGUY/'+id))
-    assert.match(await text(plain,'#more-work li:last-child p'),/关机|shut down/)
+    const links=plain.locator('#more-work a')
+    const external=await links.evaluateAll(nodes=>nodes.map(node=>node.href))
+    const catalogs=['rancho-projects','awesome-vibe-coding']
+    const repos=[...catalogs,'rancho-portfolio','baidu-upload-watch']
+    const repo=id=>'https://github.com/RanchoNICEGUY/'+id
+    assert.deepEqual(await plain.locator('#more-work h3 a').evaluateAll(nodes=>nodes.map(a=>a.href)),repos.map(repo))
+    assert.equal(external.length,6)
+    assert.ok(await links.evaluateAll(nodes=>nodes.every(a=>a.target==='_blank'&&a.relList.contains('noopener')&&a.relList.contains('noreferrer')&&a.offsetHeight>=44)))
+    for(const id of catalogs){
+      await plain.locator('#'+id+' h3 a').focus()
+      await plain.keyboard.press('Tab')
+      const zip=plain.locator('#'+id+' .archive')
+      assert.ok(await zip.evaluate(a=>document.activeElement===a))
+      assert.equal(await zip.getAttribute('href'),repo(id)+'/archive/refs/heads/main.zip')
+      assert.match(await zip.innerText(),lang==='zh'?/下载.+ZIP/:/Download .+ZIP/)
+    }
+    assert.match(await text(plain,'#rancho-projects p'),lang==='zh'?/8 个公开作品/:/8 public projects/)
+    const resources=await text(plain,'#awesome-vibe-coding p')
+    assert.match(resources,lang==='zh'?/185 .+10 项局部实测.+171 项核对.+4 项许可待核/:/185 repositories.+specific features in 10 projects.+docs for 171.+4 .+license review/i)
+    const watch=await text(plain,'#baidu-upload-watch p')
+    assert.match(watch,lang==='zh'?/默认只观察.+不会关机.+--retry.+每次运行最多.+3 次/:/only watches.+by default.+never shuts down.+--retry.+up to 3 .+per run/i)
+    assert.match(watch,lang==='zh'?/只有启用 --retry.+暂停的上传需手动继续/:/Enable --retry.+Resume paused uploads manually/)
     assert.ok(await plain.locator('#brief').isHidden())
     for(const id of ids){
       await click(plain,'.work-row[data-open="'+id+'"]')

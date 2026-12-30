@@ -109,11 +109,16 @@ html.ready .static-note,html:not(.ready) #notice{display:none}
 .plain-nav a{display:flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px}
 .more-work{padding-bottom:clamp(70px,8vw,122px)}
 .more-work h2{font-size:clamp(25px,2.1vw,34px);letter-spacing:-.035em}
-.more-work ul{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,6vw,96px);margin-top:22px}
-.more-work li{border-top:1px solid var(--rule);padding-top:14px}
+.more-work ul{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,3vw,44px) clamp(28px,6vw,96px);margin-top:22px}
+.more-work li{display:flex;flex-direction:column;border-top:1px solid var(--rule);padding-top:14px}
 .more-work h3{font-size:clamp(19px,1.45vw,23px);font-weight:700;letter-spacing:-.023em}
-.more-work a{min-height:44px;justify-content:space-between;gap:12px;width:100%}
-.more-work .icon{width:19px;height:19px;color:var(--blue)}
+.more-work h3 a{min-height:44px;justify-content:space-between;gap:12px;width:100%;line-height:1.3}
+.more-work h3 .icon{width:19px;height:19px;color:var(--blue)}
+.more-work .archive{display:flex;align-items:center;gap:7px;color:var(--blue);min-height:44px;width:fit-content;margin-top:auto;font-size:15px;font-weight:680}
+.more-work .archive:hover{text-decoration:underline;text-underline-offset:4px}
+.more-work code{font-size:.92em;white-space:nowrap}
+.more-work p.unpack{max-width:none;margin-top:12px}
+.more-work li:has(.archive) p{margin-bottom:10px}
 .more-work p{max-width:51ch;line-height:1.62;color:var(--sub);margin-top:6px;text-wrap:pretty}
 @media(max-width:780px){.more-work ul{grid-template-columns:1fr}.more-work p{font-size:15px}}
 html:not(.ready) .instrument{pointer-events:auto}
