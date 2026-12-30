@@ -1,0 +1,18 @@
+{
+  "name": "rancho-portfolio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node server.mjs",
+    "dev": "npm run build && npm run start",
+    "test": "node --test test/*.test.mjs",
+    "check:ui": "node scripts/check-ui.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.11.4",
+    "playwright": "1.66.1"
+  }
+}

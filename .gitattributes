@@ -1,0 +1,11 @@
+* text=auto
+*.js text eol=lf
+*.mjs text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+*.png binary
+*.webp binary
+*.woff2 binary
+# 上游许可和标志按原始字节分发。
+static/rancho/fonts/OFL.txt -text whitespace=-trailing-space
+static/rancho/logos/*.svg -text whitespace=cr-at-eol

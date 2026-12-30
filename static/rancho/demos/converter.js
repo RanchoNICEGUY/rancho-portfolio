@@ -1,0 +1,141 @@
+const formats = {
+  png: { name: 'PNG', mime: 'image/png', header: [137,80,78,71,13,10,26,10] },
+  jpeg: { name: 'JPEG', mime: 'image/jpeg', header: [255,216,255] },
+}
+let instance = 0
+
+// 某些引擎遇到不支持的编码会静默回退到 PNG。先检查返回格式与文件头，再提供下载。
+async function encode(image, format) {
+  const canvas = document.createElement('canvas')
+  canvas.width = image.naturalWidth
+  canvas.height = image.naturalHeight
+  const ctx = canvas.getContext('2d')
+  ctx.drawImage(image, 0, 0)
+  const file = await new Promise(resolve => canvas.toBlob(resolve, format.mime, .88))
+  if (!file || file.type !== format.mime || file.size < format.header.length) throw Error()
+  const bytes = new Uint8Array(await file.slice(0, format.header.length).arrayBuffer())
+  if (!format.header.every((b,i) => b === bytes[i])) throw Error()
+  return file
+}
+
+export function mount(root, lang) {
+  const zh = lang === 'zh'
+  const t = (en,cn) => zh ? cn : en
+  const uid = 'cv-format-' + (++instance)
+  const bytes = size => size.toLocaleString(zh?'zh-CN':'en-US') + t(' bytes',' 字节')
+  const scope = document.createElement('div')
+  const events = new AbortController()
+  const { signal } = events
+  scope.className = 'cv-scope'
+  scope.innerHTML = `
+    <div class="cv-layout">
+      <div class="cv-source">
+        <img class="cv-preview" width="1260" height="735" alt="${t('Paper plane over a lake at sunset','夕阳下，纸飞机飞过湖面')}">
+        <div class="cv-meta"><span>WebP</span><span class="cv-input-size"></span></div>
+      </div>
+      <div class="cv-target">
+        <div class="cv-options" role="radiogroup" aria-label="${t('Output format','输出格式')}">
+          ${Object.entries(formats).map(([id,f]) => `<label class="cv-option">
+            <input type="radio" name="${uid}" value="${id}" ${id==='png'?'checked':''}>
+            <span>${f.name}</span>
+          </label>`).join('')}
+        </div>
+        <div class="cv-output" role="status" aria-atomic="true"></div>
+        <button type="button" class="cv-convert"></button>
+        <a class="cv-download" hidden></a>
+      </div>
+    </div>`
+  root.append(scope)
+  const find = cls => scope.querySelector('.cv-' + cls)
+  const source = find('preview')
+  const download = find('download')
+  const convert = find('convert')
+  const output = find('output')
+  let current = formats.png
+  let originalURL, convertedURL
+  let loaded = false
+  let working = false
+
+  function reset() {
+    if (convertedURL) URL.revokeObjectURL(convertedURL)
+    convertedURL = null
+    download.hidden = true
+    download.removeAttribute('href')
+    download.removeAttribute('download')
+    convert.hidden = false
+    convert.removeAttribute('aria-disabled')
+    convert.textContent = t('Convert to ','转换为 ') + current.name
+    output.textContent = current === formats.png
+      ? t('Lossless encoding','无损编码')
+      : t('JPEG quality 88%','JPEG 质量 88%')
+  }
+
+  async function load() {
+    working = true
+    convert.setAttribute('aria-disabled','true')
+    convert.textContent = t('Loading image…','正在加载图片…')
+    try {
+      const response = await fetch(new URL('../media/converter.webp',import.meta.url), { signal, credentials:'omit' })
+      if (!response.ok) throw Error()
+      const input = await response.blob()
+      if (signal.aborted) return
+      if (input.type !== 'image/webp' || !input.size) throw Error()
+      if (originalURL) URL.revokeObjectURL(originalURL)
+      source.src = originalURL = URL.createObjectURL(input)
+      await source.decode()
+      if (signal.aborted) return
+      find('input-size').textContent = bytes(input.size)
+      loaded = true
+      reset()
+    } catch {
+      if (signal.aborted) return
+      convert.removeAttribute('aria-disabled')
+      convert.textContent = t('Retry','重试')
+      output.textContent = t('Couldn’t open the cover.','无法打开封面。')
+    } finally {
+      working = false
+    }
+  }
+
+  scope.addEventListener('change', event => {
+    if (event.target.name !== uid) return
+    current = formats[event.target.value]
+    if (loaded && !working) reset()
+  }, { signal })
+
+  convert.addEventListener('click', async () => {
+    if (working) return
+    if (!loaded) return load()
+    const selected = current
+    working = true
+    convert.setAttribute('aria-disabled','true')
+    convert.textContent = t('Converting…','正在转换…')
+    try {
+      const file = await encode(source, selected)
+      if (signal.aborted) return
+      if (current !== selected) return reset()
+      download.href = convertedURL = URL.createObjectURL(file)
+      download.download = 'rancho-cover.' + (current === formats.png ? 'png' : 'jpg')
+      download.textContent = t('Download ','下载 ') + current.name
+      output.textContent = current.name + ' · ' + bytes(file.size)
+      const focused = document.activeElement === convert
+      convert.hidden = true
+      download.hidden = false
+      if (focused) download.focus({ preventScroll:true })
+    } catch {
+      if (signal.aborted) return
+      reset()
+      output.textContent = t('Encoding failed. Try again.','编码失败，请重试。')
+    } finally {
+      working = false
+    }
+  }, { signal })
+
+  load()
+  return () => {
+    events.abort()
+    if (originalURL) URL.revokeObjectURL(originalURL)
+    if (convertedURL) URL.revokeObjectURL(convertedURL)
+    scope.remove()
+  }
+}

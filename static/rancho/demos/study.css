@@ -1,0 +1,222 @@
+.sd-panel {
+  --sd-paper:#fff;
+  --sd-base:#edf1f4;
+  --sd-border:#bac6cc;
+  --sd-ink:#1e2426;
+  --sd-muted:#475a61;
+  --sd-blue:#174ddd;
+  --sd-action:#174ddd;
+  --sd-tint:#edf3ff;
+  --sd-ok:#096746;
+  --sd-good:#e7f7ef;
+  --sd-no:#a02b12;
+  --sd-bad:#ffede7;
+  box-sizing:border-box;
+  container-type:inline-size;
+  width:100%;
+  min-width:0;
+  padding:5px;
+  background:var(--sd-paper);
+  color:var(--sd-ink);
+  color-scheme:light;
+  font:600 15px/1.4 Manrope,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+:root[data-theme=dark] .sd-panel {
+  --sd-paper:#21292c;
+  --sd-base:#303c42;
+  --sd-border:#687c86;
+  --sd-ink:#f0f5f6;
+  --sd-muted:#c6d5db;
+  --sd-blue:#94b9ff;
+  --sd-action:#265ce8;
+  --sd-tint:#243a58;
+  --sd-ok:#98f1ca;
+  --sd-good:#1f4035;
+  --sd-no:#ffb397;
+  --sd-bad:#542f28;
+  color-scheme:dark;
+}
+.sd-panel *, .sd-panel *::before, .sd-panel *::after { box-sizing:border-box }
+.sd-panel fieldset, .sd-panel legend, .sd-panel p { min-width:0; margin:0; padding:0; border:0; color:inherit }
+.sd-panel legend { max-width:100% }
+.sd-panel .sd-hidden { position:absolute; overflow:hidden; width:1px; height:1px; clip-path:inset(50%); white-space:nowrap }
+.sd-panel button {
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  margin:0;
+  min-height:44px;
+  padding:0 16px;
+  border-radius:24px;
+  cursor:pointer;
+  font:inherit;
+  color:var(--sd-ink);
+  background:var(--sd-base);
+  border:0;
+  transition:transform 120ms ease,background-color 160ms ease;
+}
+.sd-panel button:active { transform:scale(.97) }
+.sd-panel button:focus-visible, .sd-panel input:focus-visible + span {
+  outline:3px solid var(--sd-blue);
+  outline-offset:2px;
+}
+.sd-panel .sd-button { color:#fff; background:var(--sd-action); font-weight:720 }
+.sd-panel .sd-question-bar, .sd-commands { display:flex; align-items:center; gap:16px }
+.sd-question-bar { justify-content:space-between }
+.sd-panel .sd-course {
+  display:block;
+  min-width:0;
+  width:100%;
+  max-width:254px;
+  min-height:44px;
+  padding:8px 10px;
+  color:var(--sd-ink);
+  font:inherit;
+  background:var(--sd-paper);
+  border:1px solid #78868d;
+  border-radius:9px;
+  cursor:pointer;
+}
+.sd-panel .sd-course:focus-visible { outline:3px solid var(--sd-blue); outline-offset:2px }
+.sd-panel .sd-flag { font-size:14px; padding:0 12px; gap:5px; flex:none; min-width:94px }
+.sd-panel .sd-flag[aria-pressed=true] { background:var(--sd-tint); color:var(--sd-blue) }
+.sd-flag[aria-pressed=true] svg { fill:currentColor }
+.sd-panel .sd-meta {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin:5px 0 9px;
+  font-size:13px;
+  color:var(--sd-muted);
+}
+.sd-index { font-weight:780; color:var(--sd-ink) }
+.sd-panel .sd-review { margin-left:auto; padding-inline:10px; color:var(--sd-blue); background:transparent }
+.sd-panel .sd-review:disabled { color:var(--sd-muted); background:transparent; cursor:default }
+.sd-panel .sd-question { margin:0 0 16px; min-inline-size:0 }
+.sd-panel .sd-question legend:focus-visible { outline:2px solid var(--sd-blue); outline-offset:2px; border-radius:3px }
+.sd-question legend { width:100%; font-size:clamp(16px,4cqi,19px); font-weight:700; line-height:1.5; letter-spacing:-.015em; text-wrap:pretty; overflow-wrap:anywhere }
+.sd-question legend code:not([hidden]) {
+  display:block;
+  margin-top:10px;
+  padding:12px;
+  border-radius:10px;
+  background:var(--sd-base);
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font:500 clamp(13px,3.25cqi,15px)/1.55 ui-monospace,"SFMono-Regular",Consolas,monospace;
+  letter-spacing:0;
+}
+.sd-choices, .sd-panel .sd-presets { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px }
+.sd-choices { margin-top:16px }
+.sd-option span { gap:8px; padding:8px 10px }
+.sd-option b { flex:none; font-size:13px }
+.sd-option small { font:inherit; overflow-wrap:anywhere }
+.sd-option input:checked + span b { text-decoration:underline; text-underline-offset:3px }
+.sd-panel .sd-question:disabled .sd-option input:checked + span b { text-decoration-thickness:2px }
+@container (max-width:320px) {
+  .sd-panel .sd-meta { gap:6px; font-size:12px }
+  .sd-panel .sd-review { padding-inline:4px }
+}
+@container (max-width:255px) {
+  .sd-panel .sd-meta { display:grid; grid-template-columns:1fr auto; gap:0 4px }
+  .sd-panel .sd-review { grid-column:2; grid-row:1/3 }
+}
+@container (max-width:305px) {
+  .sd-panel .sd-flag { min-width:44px; width:44px; padding:0 }
+  .sd-panel .sd-flag span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+}
+@container (max-width:235px) {
+  .sd-panel .sd-course { padding-inline:5px; font-size:14px }
+}
+.sd-panel .sd-option, .sd-panel .sd-preset { display:block; position:relative; margin:0; padding:0 }
+.sd-panel :is(.sd-option,.sd-preset) input {
+  position:absolute;
+  opacity:0;
+  inset:0;
+  width:100%;
+  height:100%;
+  padding:0;
+  margin:0;
+  cursor:pointer;
+}
+.sd-panel input:disabled { cursor:default }
+.sd-option span, .sd-preset span {
+  display:flex;
+  min-height:44px;
+  align-items:center;
+  justify-content:center;
+  border-radius:9px;
+  border:1px solid var(--sd-border);
+  color:var(--sd-ink);
+  transition:background-color 140ms ease,border-color 140ms ease;
+}
+.sd-option span{border-color:#78868d}
+.sd-option input:checked + span {
+  background:var(--sd-tint);
+  color:var(--sd-blue);
+  border-color:currentColor;
+  box-shadow:inset 0 0 0 1px;
+}
+.sd-question:disabled .sd-option input:checked + span {
+  color:var(--sd-no);
+  background:var(--sd-bad);
+}
+.sd-question:disabled .sd-option input[data-correct] + span {
+  color:var(--sd-ok);
+  background:var(--sd-good);
+  border-color:currentColor;
+}
+.sd-stepper { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:10px }
+.sd-panel .sd-stepper button { padding-inline:6px }
+.sd-panel .sd-stepper .sd-check { padding:4px 8px; line-height:1.25 }
+.sd-panel .sd-feedback:not(:empty) { margin-top:12px; line-height:1.6 }
+.sd-answer .sd-feedback { font-size:14px; color:var(--sd-muted); text-wrap:pretty }
+.sd-panel .sd-presets {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:3px;
+  max-width:345px;
+  margin-inline:auto;
+  padding:3px;
+  background:var(--sd-base);
+  border-radius:12px;
+}
+.sd-preset span { font-size:14px; border:none; color:var(--sd-muted) }
+.sd-preset input:checked + span { background:var(--sd-paper); color:var(--sd-blue); box-shadow:0 1px 3px #0002 }
+.sd-panel .sd-dial { position:relative; display:grid; place-items:center; margin:16px auto; width:min(100%,208px); aspect-ratio:1 }
+.sd-dial svg { display:block; width:100%; height:100% }
+.sd-track { stroke:var(--sd-base) }
+.sd-arc { stroke:var(--sd-blue) }
+.sd-ticks { stroke:var(--sd-border) }
+.sd-dial .sd-time, .sd-dial .sd-state { position:absolute; text-align:center; width:100% }
+.sd-dial .sd-time { font-size:43px; font-weight:720; line-height:1.2; letter-spacing:-.045em; top:33% }
+.sd-dial .sd-state { font-size:14px; top:61%; color:var(--sd-muted) }
+.sd-panel .sd-commands { justify-content:center; gap:10px }
+.sd-panel .sd-toggle { min-width:116px }
+@container (max-width:390px) {
+  .sd-choices { grid-template-columns:1fr 1fr }
+  .sd-panel .sd-question-bar { gap:10px }
+}
+@container (max-width:270px) {
+  .sd-panel .sd-commands button { padding-inline:10px }
+  .sd-panel .sd-preset span { font-size:13px }
+  .sd-panel .sd-toggle { min-width:108px }
+}
+@media (hover:hover) and (pointer:fine) {
+  .sd-panel button:enabled:hover { background:var(--sd-tint); color:var(--sd-blue) }
+  .sd-panel .sd-button:enabled:hover { background:#103eb4; color:white }
+  .sd-panel input:enabled:not(:checked):hover + span { color:var(--sd-blue); background:var(--sd-tint) }
+}
+@media (prefers-reduced-motion:reduce) {
+  .sd-panel button, .sd-option span, .sd-preset span { transition:none }
+  .sd-panel button:active { transform:none }
+}
+@media (forced-colors:active) {
+  .sd-panel button, .sd-option span, .sd-preset span { border:1px solid ButtonText }
+  .sd-panel input:checked + span, .sd-panel button[aria-pressed=true] { outline:2px solid Highlight; outline-offset:-4px }
+}
+/* 暗色模式下，保留弹窗给演示预留的间距，并让周围纸色连续。 */
+:root[data-theme=dark] [data-demo]:has(> .sd-panel) { background:#21292c }
+.sd-panel .sd-feedback { font-variant-numeric:tabular-nums }
+.sd-panel .sd-feedback:not(:empty) { text-wrap:balance }

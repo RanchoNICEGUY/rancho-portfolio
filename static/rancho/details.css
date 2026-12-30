@@ -1,0 +1,95 @@
+/* 仅脚本打开后才显示互动元件，文字与真实项目入口是静态内容。 */
+.contact-card{max-width:660px;padding-block:3px;min-width:0}
+.notice,.demo-note{font-size:14px;color:var(--sub);line-height:1.55}
+.demo-note{text-wrap:balance}
+.notice{padding-left:14px;border-left:3px solid var(--blue);max-width:36em}
+.form-actions{display:flex;justify-content:flex-start;margin:10px 0}
+.text-link{font-weight:680;font-size:14px;color:var(--blue);min-height:44px;text-decoration:underline;text-underline-offset:4px}
+#brief fieldset{min-width:0}
+.form-row{display:grid;grid-template-columns:1fr 1.25fr;gap:20px}
+#brief label{font-size:15px;font-weight:670;display:block;margin-bottom:20px;min-width:0}
+#brief :is(input:not([type=checkbox]),select,textarea){
+  display:block;margin-top:7px;width:100%;background:var(--surface);border:1px solid #78868d;border-radius:11px;padding:12px 14px;
+  font-size:16px;line-height:1.5;font-weight:510;box-shadow:none
+}
+#brief :is(input,select,textarea):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#brief :is(input,select,textarea)[aria-invalid=true]{border-color:var(--error)}
+#brief textarea{resize:vertical;min-height:115px;max-height:480px}
+#brief textarea::placeholder{color:var(--quiet);opacity:1}
+#brief .consent{display:flex;gap:11px;align-items:flex-start;cursor:pointer;font-size:14px;line-height:22px;font-weight:540;margin-bottom:0}
+.consent input{accent-color:var(--button);width:19px;height:19px;flex:none;margin:1px 0}
+.error:not(:empty){display:block;color:var(--error);font-size:14px;font-weight:560;margin-top:7px}
+#brief .submit{margin-top:24px;min-width:160px}
+#brief:has(fieldset[disabled]){opacity:.72}
+#brief fieldset[disabled] button{cursor:wait}
+#result:not(:empty){padding:16px 0 0;color:var(--blue);font-weight:620}
+#result.problem{color:var(--error)}
+#viewer{
+  background:var(--surface);color:var(--ink);border:0;margin:auto;padding:0;
+  width:min(778px,calc(100vw - 56px));max-width:none;max-height:90svh;
+  border-radius:26px;overscroll-behavior:contain;scroll-padding-top:88px;
+  box-shadow:0 40px 100px #07182433;--padding:clamp(22px,4.8vw,44px)
+}
+#viewer::backdrop{background:#09172287}
+.case-bar{
+  position:sticky;z-index:8;top:0;padding:12px var(--padding);margin:0;display:flex;align-items:center;gap:24px;background:var(--surface);
+  border-bottom:1px solid var(--rule);font-size:14px;font-weight:650
+}
+.case-bar .locale{justify-content:flex-start}
+.dialog-contact{margin-left:auto;gap:7px;color:var(--blue);min-height:44px}
+.close{display:grid;place-items:center;width:44px;height:44px;border-radius:100%;background:var(--soft)}
+#case-content{padding:26px var(--padding) var(--padding)}
+.kind{font-size:14px;color:var(--blue);font-weight:670}
+.case-text h2{font-size:clamp(32px,4.3vw,49px);margin-top:9px}
+.case-text p{font-size:clamp(16px,2vw,18px);margin-top:14px;line-height:1.62;letter-spacing:-.015em;max-width:62ch}
+.stack{font-size:14px;color:var(--sub);margin-top:15px}
+.case-links{display:flex;gap:20px;flex-wrap:wrap;margin-top:8px}
+.case-links a,.ask{min-height:44px;color:var(--blue);font-size:15px;font-weight:670}
+.ask{width:fit-content;gap:10px;margin-top:20px}
+.case-demo{margin-top:24px;padding-top:24px;border-top:1px solid var(--rule);min-width:0}
+.case-demo h3,figcaption{font-size:22px;font-weight:710;letter-spacing:-.033em;line-height:1.35;margin-bottom:16px}
+.demo-note{margin-top:12px}
+.demo{border-radius:16px;background:white;color:#1e2426;color-scheme:light;min-width:0}
+.demo[data-demo=vocabulary],.demo[data-demo=clock],.demo[data-demo=atlas],.demo[data-demo=calc],.demo[data-demo=converter],.demo[data-demo=exam],.demo[data-demo=widgets]{padding:8px}
+:root[data-theme=dark] .demo:is([data-demo=exam],[data-demo=widgets]){background:var(--surface)}
+.demo:not(:has(*)){min-height:96px;display:grid;place-items:center;padding:12px;color:#505b61}
+.demo :is(input,select,button):focus-visible{outline-color:#174ddd}
+#viewer figure{margin-top:30px}
+figure img{height:auto;border-radius:12px;border:1px solid var(--rule)}
+.study-card{
+  display:grid;align-content:center;justify-items:center;gap:14px;width:100%;min-height:210px;text-align:center;
+  background:#edf4fa;border-radius:18px;padding:20px;font-weight:620;letter-spacing:-.02em
+}
+.study-card>strong{font-size:clamp(21px,3.2vw,32px);max-width:27ch;text-wrap:balance;line-height:1.35}
+.study-card mark{background:#fde7ad;color:#142331;border-radius:4px;padding:0 .2em}
+.study-card>small{font-size:14px;letter-spacing:0;color:#305579;font-weight:660}
+.study-card.is-answer{background:#e0f1e9}
+.study-card.is-answer>small{color:#275540}
+.study-card.cloze{background:#fff4dc}
+.study-card:active{transform:scale(.99)}
+.study-toolbar,.mode-switch{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;padding:13px 12px}
+.study-toolbar button,.mode-switch button{background:#f0f2f3;color:#16252c;min-height:44px;border-radius:9px;padding:8px 16px;font-weight:650;font-size:15px}
+.study-toolbar span{min-width:55px;text-align:center;font-size:14px;font-weight:630;font-variant-numeric:tabular-nums}
+.mode-switch button{transition-property:transform}
+.mode-switch button[aria-pressed=true]{background:#174ddd;color:#fff}
+@media(max-width:630px){
+ #viewer{border-radius:22px 22px 0 0;width:100vw;max-height:94dvh;margin:auto 0 0;--padding:clamp(18px,5.5vw,30px)}
+ .case-bar{padding-block:9px;gap:15px}
+ #case-content{padding-top:20px;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+ .case-text h2{letter-spacing:-.04em}
+ .case-text p{line-height:1.55}
+ .case-demo{margin-top:15px;padding-top:20px}
+ .case-demo h3,figcaption{font-size:20px}
+ .form-row{grid-template-columns:1fr;gap:0}
+ #brief .submit{width:100%}
+ .study-card{min-height:200px;padding:20px 16px}
+ .study-toolbar,.mode-switch{gap:8px;padding-inline:4px}
+ .study-toolbar button,.mode-switch button{font-size:14px;padding:7px 12px}
+ .demo[data-demo=vocabulary],.demo[data-demo=clock],.demo[data-demo=atlas],.demo[data-demo=calc],.demo[data-demo=converter],.demo[data-demo=exam],.demo[data-demo=widgets]{padding:4px}
+}
+
+#brief{margin-top:24px}
+#draft summary{cursor:pointer;font-weight:660;line-height:1.4;padding:11px 0;font-size:15px;min-height:44px}
+#brief #draft-text{margin:4px 0 8px;min-height:180px}
+.draft-actions{display:flex;gap:14px 22px;align-items:center;flex-wrap:wrap;margin-top:15px}
+@media(max-width:410px){.draft-actions{gap:8px 16px}.draft-actions .primary{font-size:15px;padding:13px 19px}}
