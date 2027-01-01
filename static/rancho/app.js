@@ -164,8 +164,16 @@ function mount(initial={}) {
     const b=viewer.getBoundingClientRect()
     if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dismiss()
   })
-  let languageRequest=0
+  // Keep announcements outside the link's busy subtree.
+  for(const link of document.querySelectorAll('[data-switch]')){
+    const status=document.createElement('span')
+    status.className='sr-only'
+    status.setAttribute('role','status')
+    link.after(status)
+  }
+  let languageRequest=0,clearLanguage=()=>{}
   function invalidateLanguageRequest(){
+    clearLanguage()
     switching=false
     languageRequest++
   }
@@ -176,10 +184,33 @@ function mount(initial={}) {
     if(target.origin!==location.origin||![prefix+'/zh',prefix+'/en',prefix].includes(target.pathname)){switching=false;return}
     const address=target.pathname, from=location.pathname, request=++languageRequest
     const current=()=>!signal.aborted&&request===languageRequest&&from===location.pathname
+    clearLanguage()
+    const link=get(viewer.open?'#viewer [data-switch]':'header [data-switch]')
+    const status=link.nextElementSibling
+    const note=document.createElement('span')
+    note.className='lang-feedback'
+    note.setAttribute('aria-hidden','true')
+    note.lang=root.lang
+    const en=lang==='en'
+    link.setAttribute('aria-busy','true')
+    const show=(short,message)=>{
+      note.textContent=short
+      link.append(note)
+      status.textContent=message
+    }
+    let timer=setTimeout(()=>show(en?'…':'切换中',en?'Loading Chinese':'正在切换到英文'),220)
+    clearLanguage=()=>{
+      clearTimeout(timer)
+      note.remove()
+      status.textContent=''
+      link.removeAttribute('aria-busy')
+    }
+    let reading=true
     try {
       const response=await fetch(address,{signal,cache:'no-cache',headers:{Accept:'text/html'}})
       if(!response.ok)throw Error('page')
       const content=await response.text()
+      reading=false
       // 返回和前进可能先于网络完成，过期的响应不能覆盖更新过的地址。
       if(!current())return
       const html=new DOMParser().parseFromString(content,'text/html')
@@ -213,9 +244,18 @@ function mount(initial={}) {
         get('#viewer [data-switch]').focus({preventScroll:true})
       }else get('header [data-switch]').focus({preventScroll:true})
     } catch(err){
-      if(current())location.assign(address+location.hash)
+      if(!current())return
+      if(back||!reading)location.assign(address+location.hash)
+      else{
+        clearLanguage()
+        show(en?'Retry':'重试',en?'Language unavailable. Try again.':'语言切换失败，请重试。')
+        timer=setTimeout(clearLanguage,4000)
+      }
     }finally{
-      if(request===languageRequest)switching=false
+      if(request===languageRequest){
+        switching=false
+        if(link.hasAttribute('aria-busy'))clearLanguage()
+      }
     }
   }
   on(document,'click',event=>{
@@ -269,6 +309,7 @@ function mount(initial={}) {
     if(target&&performance.getEntriesByType('navigation')[0]?.type==='navigate')target.scrollIntoView({behavior:'instant'})
   }
   teardown=()=>{
+    clearLanguage()
     controller.abort()
     unmountShots?.()
     unmountDemo?.()

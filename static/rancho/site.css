@@ -246,3 +246,13 @@ html:not(.ready) .identity-change,.motion-off .identity-change{width:100%;order:
  html:not(.ready) .identity-line:lang(en){row-gap:4px}
  html:not(.ready) .identity-line:lang(en) .identity-divider{display:none}
 }
+
+.locale .lang-feedback{
+ position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
+ white-space:nowrap;background:var(--paper);color:var(--blue);
+ font-size:12px;line-height:1.2;font-weight:650;letter-spacing:-.02em
+}
+.locale[aria-busy=true] .lang-feedback:lang(en){font-size:22px;padding-bottom:.45em}
+.case-bar .lang-feedback{background:var(--surface)}
+.locale:has(.lang-feedback)::after{display:none}
+.locale[aria-busy=true]{cursor:progress}

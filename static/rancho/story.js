@@ -398,37 +398,33 @@ function projectIndex(signal,initial='all'){
    current=row
    row.classList.add('reading')
    const art=row.querySelector('.entry-pic')
-   const title=row.querySelector('h3').innerText.trim()
+   const heading=row.querySelector('h3').cloneNode(true)
+   heading.querySelectorAll('.sr-only,svg').forEach(node=>node.remove())
+   const title=heading.textContent.trim()
    const note=row.dataset.caption||''
-   // Keep the previous print on the table while the real asset decodes.
+   // A late response must never label another project or replace its preview.
    const put=pic=>{
      if(signal.aborted||current!==row)return
      const was=image.firstElementChild
      if(was===pic)return
      image.replaceChildren(pic)
-     label.textContent=art?title+'  /  '+note:note
+     label.textContent=pic.tagName==='IMG'?title+'  /  '+note:note
      animation?.cancel()
-     if(!isQuiet()&&was)animation=pic.animate([
+     if(was&&pic.tagName==='IMG'&&!isQuiet())animation=pic.animate([
        {transform:'translateY(12px) scale(.97)',opacity:.62},
        {transform:'translateY(0) scale(1)',opacity:1}
      ],{duration:265,easing:'cubic-bezier(.18,.73,.25,1)'})
    }
-   if(!art){
-     const type=document.createElement('span')
-     type.textContent=title
-     put(type)
-     return
-   }
+   const name=document.createElement('span')
+   name.textContent=title
+   if(!art){put(name);return}
    const pic=art.cloneNode()
    pic.removeAttribute('class')
    pic.loading='eager'
-   const fallback=()=>{
-     const text=document.createElement('span')
-     text.textContent=title
-     put(text)
-   }
-   if(pic.complete&&pic.naturalWidth)put(pic)
-   else pic.decode().then(()=>put(pic),fallback)
+   if(pic.complete&&pic.naturalWidth){put(pic);return}
+   put(name)
+   // The title remains the final presentation if the original cannot decode.
+   pic.decode().then(()=>put(pic),()=>{})
  }
  let ticking=0,viewing=false
  function scroll(){
