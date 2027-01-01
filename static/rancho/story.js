@@ -1,177 +1,4 @@
-// 只读原生滚动位置。视口外的章节不更新，拖过的滑块只听用户操作。
-const clamp=(n,lo=0,hi=1)=>Math.min(hi,Math.max(lo,n))
-const smooth=p=>p*p*(3-2*p)
-const ease=(n,start=0,end=1)=>smooth(clamp((n-start)/(end-start)))
-const round=n=>Math.round(n*1000)/1000
-const part=(el,name,value)=>el.style.setProperty('--'+name,String(round(value)))
-const query=s=>document.querySelector(s)
-const all=s=>[...document.querySelectorAll(s)]
-
-export function setupStory(signal,initial={}){
-  const on=(obj,type,fn,opts={})=>obj.addEventListener(type,fn,{signal,...opts})
-  const halt=matchMedia('(prefers-reduced-motion: reduce)')
-  const viewer=query('#viewer')
-  const rows=all('.work-row')
-  const stages=all('[data-bench]')
-  const narrative=query('.recall')
-  const deck=query('[data-deck]'),turn=query('[data-turn]')
-  const label=turn.querySelector('span'),answer=query('[data-answer]')
-  const cover=query('.study-leaf')
-  const cue=query('[data-cue]'),mask=query('[data-mask]')
-  const play=query('.cue-line')
-  const meter=query('.track')
-  const off=()=>halt.matches||document.documentElement.classList.contains('motion-off')
-  let state={...initial},frame=0,showingAnswer=false
-  let lastDegree=-1,turnAnimation
-  const seen=new WeakSet()
-  const narrow=matchMedia('(max-width:780px)')
-  function revealShot(node){
-    if(!narrow.matches||seen.has(node))return
-    seen.add(node)
-    const picture=new Image()
-    picture.alt=''
-    picture.decoding='async'
-    picture.src=node.dataset.shot
-    picture.decode().then(()=>{
-      if(signal.aborted)return
-      node.querySelector('.row-shot').replaceChildren(picture)
-      node.classList.add('has-preview')
-    }).catch(()=>seen.delete(node))
-  }
-  const observed=new Set()
-  const inRange=new IntersectionObserver(items=>{
-    for(const item of items){
-      if(item.isIntersecting)observed.add(item.target)
-      else observed.delete(item.target)
-    }
-    request()
-  },{rootMargin:'160px 0px'})
-  const nodes=[...stages,deck,...rows,...all('.shelf article'),query('.profiles'),query('.milestones')]
-  for(const node of nodes)inRange.observe(node)
-
-  function setFace(degree,announce=false){
-    const back=degree>=90
-    if(announce&&!off()){
-      const start=getComputedStyle(cover).transform
-      turnAnimation?.cancel()
-      cover.style.transform=`rotateY(${degree}deg)`
-      turnAnimation=cover.animate([{transform:start},{transform:cover.style.transform}],{duration:440,easing:'cubic-bezier(.27,.04,.18,1)'})
-    }else if(lastDegree!==degree){
-      cover.style.transform=`rotateY(${degree}deg)`
-    }
-    lastDegree=degree
-    if(showingAnswer!==back){
-      showingAnswer=back
-      label.textContent=back?turn.dataset.front:turn.dataset.back
-      turn.setAttribute('aria-describedby',back?'answer-word':'example-word')
-    }
-    if(announce)answer.replaceChildren(...[...query(back?'#answer-word':'#example-word').childNodes].map(n=>n.cloneNode(true)))
-  }
-  on(turn,'click',()=>{
-    state.back=!showingAnswer
-    setFace(state.back?180:0,true)
-  })
-  const clockString=value=>'00:'+String(Math.floor(value/1000)).padStart(2,'0')+'.'+String(Math.floor(value/10)%100).padStart(2,'0')
-  function setCue(value){
-    const ms=clamp(Math.round(value/40)*40,0,8000)
-    const fraction=ms/8000
-    const speaks=ms>=2800&&ms<6440
-    const text=clockString(ms)
-    const panel=stages[0]
-    if(cue.dataset.last===text)return
-    cue.dataset.last=text
-    cue.value=String(ms)
-    panel.querySelector('.readout').textContent=text
-    const seconds=(ms/1000).toFixed(2)
-    cue.setAttribute('aria-valuetext',seconds+(document.documentElement.dataset.lang==='zh'?' 秒':' seconds')+(speaks?' · '+play.textContent:''))
-    part(panel,'time',fraction)
-    part(panel,'pan',ease(fraction))
-    meter.dataset.time=text
-    play.classList.toggle('in-cue',speaks)
-  }
-  function setMask(value){
-    const pct=clamp(Math.round(value),0,100)
-    const panel=stages[1]
-    if(mask.dataset.last===String(pct))return
-    mask.dataset.last=String(pct)
-    mask.value=String(pct)
-    panel.querySelector('.readout').textContent=pct+'%'
-    mask.setAttribute('aria-valuetext',pct+'%')
-    part(panel,'mask',pct/100)
-  }
-  for(const [field,key,render] of [[cue,'cue',setCue],[mask,'mask',setMask]]){
-    const manual=()=>{
-      state[key]=Number(field.value)
-      render(state[key])
-    }
-    on(field,'input',manual)
-    on(field,'focus',manual)
-    on(field,'pointerdown',manual,{passive:true})
-  }
-  function update(){
-    frame=0
-    const paused=off()
-    const vh=innerHeight
-    if(document.hidden||viewer.open)return
-    // 布局读取和写入分开。进入视口的真实位置同时决定上下滚动时的画面。
-    const sectionTop=observed.has(deck)?narrative.getBoundingClientRect().top:0
-    const positions=[...(paused?nodes:observed)].map(node=>[node,node.getBoundingClientRect()])
-    for(const [node,box] of positions){
-      const center=box.top+box.height*.5
-      const travel=(vh-center)/vh
-      if(node===deck){
-        const track=innerWidth>780?(vh-sectionTop)/vh:travel
-        const progress=paused?0:innerWidth>780?ease(track,.44,.97):ease(track,.1,.7)
-        part(node,'deal',paused?1:ease(travel,.03,.38))
-        part(node,'spread',paused?.55:Math.sin(progress*Math.PI))
-        if(state.back===undefined)setFace(round(180*ease(progress,.23,.73)))
-      }else if(node===stages[0]&&state.cue===undefined){
-        setCue(paused?4400:8000*ease(travel,.075,.89))
-      }else if(node===stages[1]&&state.mask===undefined){
-        setMask(paused?100:100*ease(travel,.12,.64))
-      }else if(node.matches('.work-row')){
-        if(!paused)revealShot(node)
-        const entering=paused?1:ease(travel,-.04,.32)
-        const front=paused?0:1-ease(Math.abs(center/vh-.46),narrow.matches?.061:.022,narrow.matches?.19:.112)
-        part(node,'enter',entering)
-        part(node,'front',front)
-      }else if(node!==stages[0]&&node!==stages[1]){
-        const offset=node.matches('.shelf article')?[...node.parentElement.children].indexOf(node)*.037:0
-        const amount=paused?1:ease((vh-box.top)/vh,offset,.44+offset)
-        part(node,'draw',amount)
-      }
-    }
-  }
-  function request(){
-    if(!frame&&!signal.aborted)frame=requestAnimationFrame(update)
-  }
-  function scrolled(){
-    if(!off())request()
-  }
-  const refresh=()=>{
-    if(off())turnAnimation?.cancel()
-    request()
-  }
-  enableCertificates(signal)
-  setCue(state.cue??4400)
-  setMask(state.mask??100)
-  setFace(state.back?180:0)
-  on(window,'scroll',scrolled,{passive:true})
-  on(window,'resize',request,{passive:true})
-  on(window,'pageshow',request)
-  on(document,'visibilitychange',request)
-  on(document,'rancho:motion',refresh)
-  on(halt,'change',refresh)
-  on(viewer,'close',request)
-  on(signal,'abort',()=>{
-    cancelAnimationFrame(frame)
-    turnAnimation?.cancel()
-    inRange.disconnect()
-  })
-  request()
-  return {state:()=>({...state}),refresh}
-}
-
+const all=s=>[...document.querySelectorAll(s)],query=s=>document.querySelector(s)
 // 站点与旧站原件同源时才在本页展开。本机预览与其他托管环境保留普通原件链接。
 // 点击前不会请求证书，不在静态包内另存图片、编号或缩略图。
 function enableCertificates(signal){
@@ -243,4 +70,350 @@ function enableCertificates(signal){
     },{signal})
   }
   signal.addEventListener('abort',()=>{panel?.remove()},{once:true})
+}
+
+const root=document.documentElement
+const isQuiet=()=>root.classList.contains('motion-off')
+const on=(signal,el,type,fn)=>el.addEventListener(type,fn,{signal})
+const clamp=(min,max,x)=>Math.max(min,Math.min(max,x))
+const sizes=()=>matchMedia('(min-width: 900px) and (min-height: 540px)').matches
+
+function makeIdentity(signal,initial){
+ const {gsap}=window
+ const face=query('#name .face'),portrait=face.querySelector('.portrait')
+ const back=query('.sweep-back path'),front=query('.sweep-front path'),dot=query('.sweep-front circle')
+ const role=query('.role'),names=all('.role>span')
+ const parts=[back,front].map(path=>({path,length:path.getTotalLength()}))
+ const dx=gsap.quickTo(portrait,'x',{duration:.55,ease:'power3.out'})
+ const dy=gsap.quickTo(portrait,'y',{duration:.55,ease:'power3.out'})
+ const tilt=gsap.quickTo(portrait,'rotation',{duration:.55,ease:'power3.out'})
+ const parallax=gsap.quickTo(face,'rotation',{duration:.65,ease:'power3.out'})
+ let current=initial??0,shown=false,timer,travel,started=false
+ const orbit={distance:0}
+ function pin(){
+   const d=orbit.distance
+   const path=d<parts[0].length?parts[0]:parts[1]
+   const {x,y}=path.path.getPointAtLength(d-(path===parts[0]?0:parts[0].length))
+   dot.setAttribute('transform',`translate(${x} ${y})`)
+   dot.style.visibility=path===parts[0]&&x>60&&x<277?'hidden':'visible'
+ }
+ function measure(){
+   if(!isQuiet())role.style.width=Math.ceil(names[current].getBoundingClientRect().width+3)+'px'
+ }
+ function reset(){
+   gsap.killTweensOf(names)
+   names.forEach((node,i)=>gsap.set(node,{yPercent:i===current?0:110,y:0,rotation:0}))
+   measure()
+ }
+ function advance(){
+   if(!shown||isQuiet()||document.hidden)return
+   const prev=names[current]
+   current=(current+1)%names.length
+   measure()
+   gsap.to(prev,{yPercent:-114,rotation:-3,duration:.44,transformOrigin:'left center',ease:'power2.inOut'})
+   gsap.fromTo(names[current],{yPercent:115,rotation:3},{yPercent:0,rotation:0,transformOrigin:'left center',duration:.52,delay:.09,ease:'power3.out'})
+ }
+ function activity(){
+   clearInterval(timer)
+   if(isQuiet()||!shown||document.hidden){travel?.pause();return}
+   if(!started){
+     started=true
+     face.classList.add('hero-moving')
+     gsap.fromTo([back,front],{strokeDasharray:1,strokeDashoffset:1},{strokeDashoffset:0,duration:.65,stagger:.45,ease:'power2.inOut'})
+     gsap.fromTo(portrait,{scale:.84,rotation:-9},{scale:1,rotation:0,duration:.95,ease:'back.out(1.3)'})
+     gsap.fromTo([query('.name-main'),query('#name>em')],{y:28,xPercent:i=>i?4:-4},{y:0,xPercent:0,stagger:.065,duration:.95,ease:'power3.out'})
+     gsap.fromTo(dot,{opacity:0},{opacity:1,delay:.85,duration:.4})
+     travel=gsap.to(orbit,{distance:parts[0].length+parts[1].length,duration:4.6,repeat:-1,ease:'none',onUpdate:pin})
+   }else travel?.play()
+   timer=setInterval(advance,2790)
+ }
+ function update(){
+   reset()
+   if(isQuiet()){
+     gsap.killTweensOf([front,back,face,portrait,dot,query('.name-main'),query('#name>em')])
+     gsap.set([front,back],{strokeDashoffset:0})
+     gsap.set([face,portrait,query('.name-main'),query('#name>em')],{clearProps:'transform'})
+     gsap.set(dot,{opacity:0})
+   }else if(started)gsap.set(dot,{opacity:1})
+   activity()
+ }
+ on(signal,query('.intro'),'pointermove',e=>{
+   if(e.pointerType!=='mouse'||isQuiet()||!shown)return
+   const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5
+   dx(x*28);dy(y*19);tilt(x*12);parallax(x*11-y*10)
+ })
+ on(signal,query('.intro'),'pointerleave',()=>{
+   if(isQuiet())return
+   dx(0);dy(0);tilt(0);parallax(0)
+ })
+ const io=new IntersectionObserver(([entry])=>{shown=entry.isIntersecting;activity()})
+ io.observe(query('.masthead'))
+ on(signal,document,'visibilitychange',activity)
+ on(signal,window,'resize',measure)
+ document.fonts.ready.then(()=>{if(!signal.aborted)measure()})
+ on(signal,signal,'abort',()=>{
+   io.disconnect();clearInterval(timer);travel?.kill()
+   gsap.killTweensOf([portrait,face,dot,...names,front,back])
+ })
+ return {update,state:()=>current}
+}
+
+// Progress is driven by document coordinates. Moving back reverses the same track.
+function makeJourney(signal){
+ const {gsap}=window
+ const stack=query('.milestone-picture'),moments=all('.moment'),media=all('.milestone-scene')
+ let scope,large
+ function release(){
+   scope?.revert()
+   stack.classList.remove('in-use')
+   query('.journey').classList.remove('has-stack')
+   for(const [i,scene] of media.entries())moments[i].append(scene)
+ }
+ function rebuild(){
+   release()
+   large=sizes()
+   if(isQuiet())return
+   if(large){
+     stack.classList.add('in-use')
+     query('.journey').classList.add('has-stack')
+     stack.append(...media)
+   }
+   scope=gsap.context(()=>{
+     connector()
+     const path=query('.lifeline')
+     const ruler=gsap.timeline({scrollTrigger:{trigger:path,start:'top 54%',end:'bottom 54%',scrub:.15}})
+     ruler.fromTo('.lifeline-ink',{scaleY:0},{scaleY:1,ease:'none'},0)
+       .fromTo('.lifeline i',{top:'0%'},{top:'100%',ease:'none'},0)
+     moments.forEach((moment,i)=>{
+       const scene=media[i]
+       const copy=moment.querySelector('.moment-copy')
+       const trigger={trigger:moment,start:'top 90%',end:'top 54%',scrub:.18}
+       gsap.fromTo(copy,{x:large?26:12},{x:0,ease:'power2.out',scrollTrigger:trigger})
+       const tween=gsap.timeline({scrollTrigger:{
+         trigger:large?moment:scene,start:large?'top 77%':'top 99%',end:large?'bottom 25%':'bottom 12%',scrub:.18
+       },defaults:{ease:'power2.inOut'}})
+       const speed=large?1:.85
+       if(large){
+         // Each image occupies the space vacated by the previous one. No scroll interception.
+         tween.fromTo(scene,{yPercent:32,rotationX:8,scale:.83,autoAlpha:0,clipPath:'inset(96% -15% -10% -15%)'},
+           {yPercent:0,rotationX:0,scale:1,autoAlpha:1,clipPath:'inset(-12% -15% -10% -15%)',duration:.29},.025)
+           .to(scene,{yPercent:-29,rotationX:-8,scale:.88,autoAlpha:0,clipPath:'inset(-10% -15% 96% -15%)',duration:.29},.685)
+           .set(scene,{autoAlpha:0},1)
+       }else{
+         tween.fromTo(scene,{yPercent:11,scale:.91},{yPercent:-3,scale:1,duration:1,ease:'power1.out'},0)
+       }
+       if(i===0){
+         tween.fromTo(scene.querySelector('path'),{strokeDashoffset:1,strokeDasharray:1},{strokeDashoffset:0,duration:.42},.11)
+         tween.fromTo(scene.querySelector('.age-photo'),{rotation:-16,xPercent:32},{rotation:5,xPercent:-8,duration:.76},.06)
+       }else{
+         tween.fromTo(scene.querySelector('.near'),{xPercent:10,yPercent:16,rotation:3},
+           {xPercent:-3,yPercent:-9,rotation:-1,duration:speed,ease:'none'},0)
+         tween.fromTo(scene.querySelector('.distance'),{yPercent:-4,xPercent:-3},{yPercent:7,xPercent:4,duration:speed,ease:'none'},0)
+       }
+     })
+     gsap.fromTo('.horizon',{clipPath:'ellipse(35% 55% at 50% 92%)'},{
+       clipPath:'ellipse(113% 113% at 50% 92%)',
+       scrollTrigger:{trigger:'.threshold',start:'top 100%',end:'top 5%',scrub:.15},ease:'none'
+     })
+     const shot=query('.editor-still')
+     gsap.fromTo(shot,{clipPath:'inset(32% 0%)'},{clipPath:'inset(0% 0%)',ease:'power1.out',
+       scrollTrigger:{trigger:shot,start:'top 98%',end:'top 59%',scrub:.12}})
+     gsap.fromTo('.editor-still>img',{scale:1.1},{scale:1,ease:'none',
+       scrollTrigger:{trigger:shot,start:'top 100%',end:'top 28%',scrub:.16}})
+     gsap.fromTo('.results dd',{y:22,rotationX:34},{y:0,rotationX:0,stagger:.18,ease:'power1.out',
+       scrollTrigger:{trigger:'.results',start:'top 94%',end:'center 61%',scrub:.14}})
+     gsap.fromTo('.threshold-title',{scale:.65,yPercent:48},{
+       scale:1.1,yPercent:-18,scrollTrigger:{trigger:'.threshold',start:'top bottom',end:'bottom top',scrub:.17},ease:'none'
+     })
+     gsap.fromTo('.approach li',{backgroundSize:'0% 1px'},{backgroundSize:'100% 1px',stagger:.12,ease:'power1.out',
+       scrollTrigger:{trigger:'.approach ol',start:'top 90%',end:'bottom 68%',scrub:.08}})
+     for(const row of all('.work-row')){
+       gsap.fromTo(row.querySelector('h3'),{xPercent:large?8:6},{xPercent:0,ease:'power3.out',
+         scrollTrigger:{trigger:row,start:'top 103%',end:'top 72%',scrub:.15}})
+     }
+   })
+ }
+ const rotate=gsap.quickTo(stack,'rotationY',{duration:.8,ease:'power3.out'})
+ const lift=gsap.quickTo(stack,'rotationX',{duration:.8,ease:'power3.out'})
+ on(signal,query('.journey'),'pointermove',e=>{
+   if(!large||isQuiet()||e.pointerType!=='mouse')return
+   rotate((e.clientX/innerWidth-.5)*13);lift((.5-e.clientY/innerHeight)*9)
+ })
+ on(signal,query('.journey'),'pointerleave',()=>{if(large&&!isQuiet()){rotate(0);lift(0)}})
+ on(signal,window,'resize',()=>{if(large!==sizes())rebuild()})
+ on(signal,signal,'abort',()=>{release();gsap.killTweensOf(stack)})
+ return ()=>{gsap.set(stack,{rotationY:0,rotationX:0});rebuild()}
+}
+
+function galleryOfCards(signal,selected=0){
+ const tabs=all('.study-tabs button'),views=all('.study-views a')
+ function select(index,fromClick=false){
+   selected=index
+   tabs.forEach((node,i)=>{
+     node.setAttribute('aria-pressed',String(i===index))
+     views[i].hidden=i!==index
+   })
+   if(fromClick&&!isQuiet())views[index].animate([
+     {clipPath:'inset(0 83% 0 0)',transform:'translateX(-12px)'},
+     {clipPath:'inset(0 0% 0 0)',transform:'translateX(0)'}
+   ],{duration:460,easing:'cubic-bezier(.2,.7,.2,1)'})
+ }
+ tabs.forEach((tab,i)=>on(signal,tab,'click',()=>select(i,true)))
+ select(selected)
+ return ()=>selected
+}
+function previewIndex(signal){
+ const ghost=query('.hover-preview'),{gsap}=window
+ let current
+ const x=gsap.quickTo(ghost,'x',{ease:'power3.out',duration:.34})
+ const y=gsap.quickTo(ghost,'y',{ease:'power3.out',duration:.34})
+ function place(e){
+   x(clamp(24,innerWidth-ghost.offsetWidth-24,e.clientX-ghost.offsetWidth*.62))
+   y(clamp(4,innerHeight-ghost.offsetHeight-4,e.clientY-ghost.offsetHeight-26))
+ }
+ function hide(){
+   gsap.to(ghost,{scale:.91,opacity:0,duration:.16,overwrite:'auto'})
+   current=null
+ }
+ for(const row of all('.work-row')){
+   const template=query('template[data-id="'+row.dataset.open+'"]')
+   const img=template?.content.querySelector('.real-shots img')
+   if(!img)continue
+   on(signal,row,'pointermove',e=>{
+     if(innerWidth<1060||e.pointerType!=='mouse'||isQuiet())return
+     if(current!==row){
+       current=row
+       const pic=img.cloneNode()
+       pic.alt=''
+       pic.loading='eager'
+       ghost.replaceChildren(pic)
+       gsap.fromTo(ghost,{scale:.88,rotation:-4,opacity:0},{scale:1,rotation:-2,opacity:1,duration:.43,ease:'power3.out',overwrite:'auto'})
+     }
+     place(e)
+   })
+   on(signal,row,'pointerleave',hide)
+ }
+ on(signal,window,'scroll',()=>{if(current)hide()})
+ on(signal,signal,'abort',()=>gsap.killTweensOf(ghost))
+}
+
+export function setupStory(signal,initial={}){
+ const media=matchMedia('(prefers-reduced-motion: reduce)')
+ const pause=query('[data-pause]')
+ const {gsap,ScrollTrigger}=window
+ let paused=initial.paused??false
+ const enabled=Boolean(gsap&&ScrollTrigger)
+ enableCertificates(signal)
+ const study=galleryOfCards(signal,initial.study)
+ if(enabled){
+   gsap.registerPlugin(ScrollTrigger)
+   ScrollTrigger.config({ignoreMobileResize:true})
+   previewIndex(signal)
+   detailLens(signal)
+ }
+ const identity=enabled?makeIdentity(signal,initial.role):null
+ const journey=enabled?makeJourney(signal):null
+ let mounted=false
+ function update(){
+   const gallery=query('#work')
+   const box=gallery.getBoundingClientRect()
+   const pinned=mounted&&box.top<innerHeight*.18&&box.bottom>innerHeight*.44
+   const region=mounted&&!pinned&&['#links','#more-work','#learning','#opaque-frame','#cue-between','#catalog',
+     '.threshold','#process','#film','#habits','[data-moment="3"]','[data-moment="2"]','[data-moment="1"]','#about']
+     .map(query).find(el=>el.getBoundingClientRect().top<=innerHeight*.3)
+   const y=region&&region.getBoundingClientRect().top
+   const work=gallery.dataset.selected
+   root.classList.toggle('motion-off',!enabled||paused||media.matches)
+   pause.hidden=!enabled||media.matches
+   pause.setAttribute('aria-pressed',String(paused))
+   pause.setAttribute('aria-label',root.dataset.lang==='zh'?(paused?'继续动效':'暂停动效'):(paused?'Resume motion':'Pause motion'))
+   identity?.update()
+   journey?.()
+   window.dispatchEvent(new CustomEvent('portfolio-motion',{detail:{pinned,work}}))
+   if(region)scrollBy({top:region.getBoundingClientRect().top-y,behavior:'instant'})
+   mounted=true
+ }
+ update()
+ on(signal,pause,'click',()=>{paused=!paused;update()})
+ on(signal,media,'change',update)
+ const refresh=()=>{if(!signal.aborted)ScrollTrigger?.refresh()}
+ document.fonts.ready.then(refresh)
+ return {state:()=>({paused,role:identity?.state(),study:study()}),refresh}
+}
+
+// Continue the orbital line through the empty margin, away from the reading column.
+function connector(){
+ const intro=query('.intro'),svg=query('.thread'),stroke=svg.querySelector('path')
+ function fit(){
+   const top=intro.getBoundingClientRect().top
+   const face=query('#name .face').getBoundingClientRect()
+   const jump=query('.story-jump span').getBoundingClientRect()
+   const end=query('.lifeline').getBoundingClientRect(),width=innerWidth
+   const ex=end.left+1,ey=end.top-top
+   const compact=width<=750||innerHeight<520
+   const sx=compact?jump.left+jump.width/2:face.left+.062*face.width
+   const sy=(compact?jump.bottom:face.top+.74*face.height)-top
+   const side=ex*.43
+   const route=compact?`M${sx} ${sy} C${sx} ${sy+40} ${ex} ${ey-75} ${ex} ${ey}`:
+     `M${sx} ${sy} C${sx-80} ${sy+56} ${side} ${sy+28} ${side} ${jump.top-top-32} C${side} ${jump.bottom-top+100} ${ex} ${ey-80} ${ex} ${ey}`
+   svg.setAttribute('viewBox','0 0 '+width+' '+Math.ceil(ey))
+   svg.style.height=Math.ceil(ey)+'px'
+   stroke.setAttribute('d',route)
+ }
+ fit()
+ window.gsap.fromTo(stroke,{strokeDashoffset:1},{strokeDashoffset:0,ease:'none',scrollTrigger:{
+   trigger:intro,start:0,end:()=>Math.max(50,scrollY+query('.lifeline').getBoundingClientRect().top-innerHeight*.54),
+   onRefreshInit:fit,scrub:.13
+ }})
+}
+
+function detailLens(signal){
+ const {gsap}=window
+ const images=all('.editor-still,.study-views a')
+ for(const item of images){
+   let zoom
+   const hide=()=>{
+     if(!zoom)return
+     const node=zoom
+     zoom=null
+     gsap.to(node,{opacity:0,duration:.14,overwrite:true,onComplete:()=>node.remove()})
+   }
+   on(signal,item,'pointermove',e=>{
+     if(e.pointerType!=='mouse'||isQuiet()||innerWidth<760)return
+     const origin=item.querySelector('img')
+     if(!origin.naturalWidth)return
+     const box=origin.getBoundingClientRect()
+     if(!zoom){
+       zoom=document.createElement('span')
+       zoom.className='loupe'
+       zoom.ariaHidden='true'
+       const clone=origin.cloneNode()
+       clone.alt=''
+       clone.loading='eager'
+       zoom.append(clone)
+       item.append(zoom)
+       gsap.fromTo(zoom,{opacity:0},{opacity:1,duration:.17})
+     }
+     const anchor=item.getBoundingClientRect()
+     zoom.style.left=(box.left-anchor.left)+'px'
+     zoom.style.top=(box.top-anchor.top)+'px'
+     zoom.style.width=box.width+'px'
+     zoom.style.height=box.height+'px'
+     const x=clamp(0,box.width,e.clientX-box.left)
+     const y=clamp(0,box.height,e.clientY-box.top)
+     const at=`${x}px ${y}px`
+     zoom.style.clipPath=`circle(${Math.min(115,box.width*.22)}px at ${at})`
+     zoom.firstChild.style.transformOrigin=at
+   })
+   on(signal,item,'pointerleave',hide)
+   on(signal,window,'portfolio-motion',hide)
+   on(signal,window,'scroll',()=>{if(zoom)hide()})
+ }
+ for(const row of all('.approach li,.socials a')){
+   on(signal,row,'pointermove',e=>{
+     if(e.pointerType!=='mouse'||isQuiet())return
+     const r=row.getBoundingClientRect()
+     row.style.setProperty('--pointer',(e.clientX-r.left)/r.width*100+'%')
+   })
+ }
 }

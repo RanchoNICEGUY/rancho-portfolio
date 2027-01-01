@@ -41,7 +41,7 @@ export function previewServer(){
   })
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
-  const port=Number(process.env.PORT||43172)
+  const port=Number(process.env.PORT||43192)
   if(!Number.isInteger(port)||port<1024||port>65535)throw Error('Invalid preview port')
   previewServer().listen(port,'127.0.0.1',()=>console.log('http://127.0.0.1:'+port+prefix))
 }

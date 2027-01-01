@@ -1,0 +1,5 @@
+<svg width="48" height="50" viewBox="0 0 48 50" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" color="rgb(175, 50, 36)">
+        <rect x="7" y="3" width="38" height="42" rx="4" stroke="currentColor" stroke-width="2"></rect>
+        <rect x="2" y="8" width="38" height="40" rx="4" fill="currentColor"></rect>
+        <path d="M12 17H30V38H12Z M12 27H30" stroke="#fffdf7" stroke-width="2.6"></path>
+      </svg>

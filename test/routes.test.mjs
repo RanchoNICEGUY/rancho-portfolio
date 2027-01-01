@@ -5,10 +5,13 @@ import { readFile, readdir } from 'node:fs/promises'
 import { page } from '../src/page.mjs'
 import { makeContent } from '../src/content.mjs'
 import { origin, prefix, languagePath } from '../src/profile.mjs'
-import { routes, expected } from '../src/manifest.mjs'
+import { routes, expected, packages } from '../src/manifest.mjs'
 import { previewServer,security } from '../server.mjs'
 
 const output=new URL('../publication/',import.meta.url)
+function removeDigest(content){
+  return content.replaceAll(/\?v=[a-f0-9]{16}/g,'').replace(/data-build="[a-f0-9]{16}"/,'data-build="__SITE_BUILD__"')
+}
 test('两种语言共享九件作品、原项目入口和交互的顺序',async()=>{
   const en=makeContent('en').projects,zh=makeContent('zh').projects
   assert.deepEqual(en.map(p=>p.id),zh.map(p=>p.id))
@@ -33,7 +36,12 @@ test('两种语言共享九件作品、原项目入口和交互的顺序',async(
 test('语言、分享图和脚本关闭后的正文可独立访问',async()=>{
   for(const locale of ['en','zh']){
     const html=page(locale)
-    assert.equal(await readFile(new URL(locale+'/index.html',output),'utf8'),html)
+    const shipped=await readFile(new URL(locale+'/index.html',output),'utf8')
+    assert.equal(removeDigest(shipped),html)
+    const revision=shipped.match(/data-build="([a-f0-9]{16})"/)[1]
+    for(const [,url] of shipped.matchAll(/(?:href|src|content)="(?:https:\/\/www.lanche.website)?(\/rancho\/assets\/[^"]+)"/g)){
+      if(!url.endsWith('.txt'))assert.ok(url.endsWith('?v='+revision),url)
+    }
     assert.ok(html.includes('rel="canonical" href="'+origin+languagePath(locale)+'"'))
     assert.ok(html.includes('content="'+origin+prefix+'/assets/share/rancho-'+locale+'.png"'))
     assert.doesNotMatch(html,/noindex|simulation|<script[^>]+src="https:|\/Users\/|<form\b|\/api\//)
@@ -49,20 +57,30 @@ test('语言、分享图和脚本关闭后的正文可独立访问',async()=>{
     for(const p of makeContent(locale).projects){
       assert.ok(html.includes('id="project-'+p.id+'"'))
       assert.ok(html.includes('template data-id="'+p.id+'"'))
-      assert.ok(expected.has('rancho/media/'+p.id+'.webp'))
+      assert.ok(html.includes('data-open="'+p.id+'"'))
     }
     const image=await readFile(new URL('assets/share/rancho-'+locale+'.png',output))
     assert.equal(image.readUInt32BE(16),1200)
     assert.equal(image.readUInt32BE(20),630)
   }
-  assert.equal(await readFile(new URL('index.html',output),'utf8'),page('zh'))
+  assert.equal(removeDigest(await readFile(new URL('index.html',output),'utf8')),page('zh'))
 })
 test('发布目录仅包含清单内文件',async()=>{
   const entries=await readdir(output,{recursive:true,withFileTypes:true})
   assert.ok(entries.every(e=>e.isFile()||e.isDirectory()))
-  assert.equal(entries.filter(e=>e.isFile()).length,expected.size+3)
+  assert.equal(entries.filter(e=>e.isFile()).length,expected.size+3+packages.size)
+  for(const [name,source] of packages){
+    assert.deepEqual(await readFile(new URL('assets/'+name,output)),await readFile(new URL('../node_modules/'+source,import.meta.url)))
+  }
   for(const name of expected){
-    assert.deepEqual(await readFile(new URL('../static/'+name,import.meta.url)),await readFile(new URL(name.replace(/^rancho\//,'assets/'),output)))
+    const raw=await readFile(new URL('../static/'+name,import.meta.url))
+    const built=await readFile(new URL(name.replace(/^rancho\//,'assets/'),output))
+    if(/\.(css|js)$/.test(name)){
+      let source=removeDigest(built.toString())
+      if(name==='rancho/app.js')source=source.replace(/const revision='[a-f0-9]{16}'/,"const revision='__SITE_BUILD__'")
+      assert.equal(source,raw.toString())
+    }
+    else assert.deepEqual(raw,built)
   }
 })
 test('本机入口响应、响应头与静态文件逐项相符',async t=>{

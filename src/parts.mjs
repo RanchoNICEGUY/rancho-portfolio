@@ -1,6 +1,5 @@
 import { github, base } from './content.mjs'
-import { avatar, assets, languagePath } from './profile.mjs'
-import { horizon, rig, miniature } from './viewfinder.mjs'
+import { avatar, assets, languagePath, images, brand, sourceImages } from './profile.mjs'
 const paths = {
   arrow: 'M4 12h16m-7-7 7 7-7 7',
   diagonal: 'M5 19 19 5M6 5h13v13',
@@ -18,7 +17,7 @@ const paths = {
   menu:'M4 8h16M4 16h16'
 }
 export function icon(name, size=20) {
-  return `<svg class="icon icon-${name}" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`
+  return `<svg class="icon icon-${name}" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`
 }
 export const escapeText = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 export function link(url,title,cls='') {
@@ -26,70 +25,6 @@ export function link(url,title,cls='') {
 }
 export function ghLink() {
   return link(github,'GitHub','github')
-}
-export function header({t}){
-  const chapters=[['work',t('Work','作品')],['about',t('About','关于我')],['learning',t('Study tools','学习工具')],['film',t('Film','影像')],['links',t('Elsewhere','找到我')]]
-    .map(([path,label])=>`<a href="#${path}">${label}</a>`).join('')
-  return `<a class="skip" href="#main">${t('Skip to content','跳至正文')}</a>
-  <header id="top" class="shell site-head">
-    <a class="identity" href="#top" aria-label="${t('Rancho Hu, home','兰彻同学，胡启岩的首页')}"><img src="${avatar}" alt="" width="48" height="48"><span>${t('Rancho','兰彻同学')}</span></a>
-    <nav aria-label="${t('Main menu','主导航')}" id="nav">
-      ${chapters}
-      ${link(base+'/AI-Anki',t('Anki Workshop','Anki 小工坊'))}
-    </nav>
-    <div class="head-actions">
-      <button type="button" class="theme js" data-theme-toggle aria-label="${t('Toggle dark mode','切换深色模式')}" aria-pressed="false">${icon('moon',19)}${icon('sun',20)}</button>
-      <a class="locale" href="${languagePath(t('zh','en'))}" lang="${t('zh-CN','en')}" hreflang="${t('zh-CN','en')}" data-switch>${t('中文','English')}</a>
-      <button class="menu-btn js" type="button" aria-expanded="false" aria-controls="nav" aria-label="${t('Menu','菜单')}">${icon('menu',22)}${icon('close',22)}</button>
-    </div>
-  </header>
-  <noscript><nav class="shell simple-nav" aria-label="${t('Chapters','章节导航')}">${chapters}</nav></noscript>`
-}
-export function device({projects,t}){
-  const first=projects[0]
-  return `<div class="stage">
-   <div class="instrument" role="region" aria-label="${t('Featured projects','作品浏览器')}" aria-roledescription="${t('carousel','轮播')}">
-    <div class="stage-shadow"></div>
-    ${rig()}
-    <div class="pivot">
-     <div class="underside"></div>
-     <div class="case-edge"></div>
-     <div class="case-face">
-      <div class="maker" aria-hidden="true"><i></i> RANCHO <b>✳</b> HU <span>01 — 09</span></div>
-      <div class="monitor">
-       <a class="screen" href="#project-${first.id}" data-open="${first.id}">
-        <img class="cover" src="${assets}/media/${first.id}.webp" fetchpriority="high" alt="" width="1260" height="735">
-        <span class="live-art" aria-hidden="true">${horizon('home')}${miniature(t)}</span>
-        <span class="preview-shot" aria-hidden="true"></span>
-        <span class="preview-label">${t('Demo preview','示例画面')}</span>
-        <span class="caption"><span class="current-name">${first.title}</span><span class="fraction"><span class="step">01</span> / ${String(projects.length).padStart(2,'0')}</span></span>
-       </a>
-      </div>
-      <div class="controls js">
-       <div class="rocker">
-        <button class="key prev" type="button" data-prev aria-label="${t('Previous project','上一个作品')}">${icon('left',23)}</button>
-        <button class="key play-toggle" type="button" data-pause aria-label="${t('Pause animations and slideshow','暂停动画与轮播')}" data-stop="${t('Pause animations and slideshow','暂停动画与轮播')}" data-start="${t('Play animations and slideshow','播放动画与轮播')}">${icon('pause',21)}${icon('play',21)}</button>
-        <button class="key next" type="button" data-next aria-label="${t('Next project','下一个作品')}">${icon('right',23)}</button>
-       </div>
-       <div class="speaker" aria-hidden="true">${'<i></i>'.repeat(7)}</div>
-       <a class="key view-key" href="#project-${first.id}" data-open="${first.id}">${t('Open','打开')} ${icon('diagonal',19)}</a>
-      </div>
-     </div>
-    </div>
-    <span class="sr-only" role="status" id="spoken-project"></span>
-   </div>
-  </div>`
-}
-export function work({t,projects,lang}){
-  return `<section aria-labelledby="work-label" id="work">
-    <div class="section-head"><h2 id="work-label">${t('Try my work','动手试试')}</h2><span class="count">${t(projects.length+' interactive demos',projects.length+' 个交互演示')}</span></div>
-    <ol class="index">
-     ${projects.map((p,i)=>`<li><a href="#project-${p.id}" data-open="${p.id}" data-row="${i}" data-shot="${assets}/previews/${p.id}-${lang}.png" class="work-row">
-       <span class="row-photo" aria-hidden="true"><img src="${assets}/media/${p.id}-small.webp" data-full="${assets}/media/${p.id}.webp" width="84" height="66" loading="lazy" alt=""><span class="row-shot"></span></span>
-       <span class="row-title"><strong>${p.title}</strong><span class="summary">${p.line}</span></span>
-       <span class="enter">${icon('diagonal',20)}</span><span class="edge" aria-hidden="true"></span></a></li>`).join('')}
-    </ol>
-  </section>`
 }
 export function sourceProjects({t}){
   function catalog(id,title,description,download){
@@ -114,7 +49,7 @@ export function sourceProjects({t}){
        t('Download resource guide (ZIP)','下载资源目录（ZIP）'))}
      <li>
       <h3>${link(github+'/rancho-portfolio',t('How I built this site','这个网站是怎么做的'))}</h3>
-      <p>${t('The project viewer is built with CSS and JavaScript. The source includes the drawings, nine working demos and the tests I use before publishing.','我用 CSS 和 JavaScript 做了这台作品浏览器。仓库里有封面插画的绘制程序、九个交互示例和上线前的测试。')}</p>
+      <p>${t('This site runs on static pages, GSAP and a custom curved gallery. Try the demos or follow the tests in the repository.','这个站用静态页面、GSAP 和我写的曲面展厅展示作品。源码里也有九个演示和测试。')}</p>
      </li>
      <li id="baidu-upload-watch">
       <h3>${link(github+'/baidu-upload-watch',t('Baidu Netdisk upload monitor','百度网盘上传值守'))}</h3>
@@ -123,24 +58,60 @@ export function sourceProjects({t}){
     </ul>
    </section>`
 }
-export function footer({t}){
-  const git=link('https://git-scm.com/community/logos',t('Git logo','Git 标志'))
-  const html=link('https://www.w3.org/html/logo/',t('HTML5 logo','HTML5 标志'))
-  const cc=link('https://creativecommons.org/licenses/by/3.0/','CC BY 3.0')
-  const css=link('https://github.com/CSS-Next/logo.css','CSS Next')
-  return `<footer class="shell footer">
-    <div class="foot-row"><span>© Rancho Hu · LC Learning</span>${ghLink()}
-    <a class="top" href="#top">${t('Back to top','回到顶部')} ${icon('up',18)}</a></div>
-    <div class="foot-extra">
-     <details><summary>${t('Learning resources','学习工具与资源')}</summary>
-      <nav class="resources" aria-label="${t('Learning resources','学习工具与资源')}">
-       ${[['/intro',t('Anki Workshop','Anki 小工坊')],['/AI-Anki',t('Make cards','开始制卡')],['/templates',t('Card templates','卡片模板')],['/tools',t('Tools','工具箱')],['/learn',t('Guides in Chinese','教程')],['/collections',t('Decks in Chinese','专题卡包')],['/faq',t('FAQ in Chinese','常见问题')]].map(([path,title])=>link(base+path,title)).join('')}
-      </nav>
-     </details>
-     <details><summary>${t('Credits','标志与许可')}</summary>
-      <p>${t(`${git} by Jason Long and ${html} by W3C are used unchanged under ${cc}. Git and its logo are marks of Software Freedom Conservancy, Inc. CSS logo by ${css}. All other marks belong to their respective owners. No affiliation or endorsement is implied.`,`${git}由 Jason Long 设计，${html}由 W3C 提供，均按 ${cc} 原样使用。Git 名称与标志归 Software Freedom Conservancy, Inc. 所有。CSS 标志来自 ${css}。其他标志归各权利人所有，仅用于辨识技术及链接个人主页，不代表赞助或背书。`)}
-      <a href="${assets}/fonts/OFL.txt">Manrope · SIL OFL 1.1</a></p>
-     </details>
-    </div>
-  </footer>`
+
+export const photo=(key,alt,cls='',loading='lazy')=>{
+  const [w,h]=images[key]
+  return `<img class="${cls}" src="${assets}/work/${key}.webp" alt="${escapeText(alt)}" width="${w}" height="${h}" loading="${loading}" decoding="async">`
+}
+export const logo=(id,size=40)=>brand[id]?`<img alt="" class="mark" src="${assets}/logos/${brand[id]}" loading="lazy" width="${size}" height="${size}">`:''
+export const portrait=(cls='')=>`<img class="${cls}" src="${avatar}" width="643" height="592" alt="" fetchpriority="high">`
+export function language(t){
+ return `<a class="locale" href="${languagePath(t('zh','en'))}" lang="${t('zh-CN','en')}" hreflang="${t('zh-CN','en')}" data-switch>${t('中文','English')}</a>`
+}
+export function header({t}){
+ const nav=[['about',t('My story','我的经历')],['work',t('Selected work','作品精选')],['catalog',t('All projects','项目索引')],['learning',t('Study tools','学习工具')]]
+ return `<a class="skip" href="#main">${t('Skip to content','跳至正文')}</a>
+ <header id="top" class="shell site-head">
+   <a class="home" href="#top" aria-label="${t('Rancho Hu, home','胡启岩，回到顶部')}">${portrait('mini-face')}<span>${t('Rancho Hu','兰彻同学')}</span></a>
+   <nav id="nav" aria-label="${t('Site menu','主导航')}">
+   ${nav.map(([id,text])=>`<a href="#${id}">${text}</a>`).join('')}
+   ${link(base+'/AI-Anki',t('Anki Workshop','Anki 小工坊'))}
+   </nav>
+   <div class="head-actions">${language(t)}
+     <button type="button" class="theme js" data-theme-toggle aria-label="${t('Dark theme','深色模式')}" aria-pressed="false">${icon('moon',18)}${icon('sun',18)}</button>
+     <a href="#links" class="reach">${t('Get in touch','联系我')} ${icon('diagonal',17)}</a>
+     <a href="#nav" class="plain-menu" aria-label="${t('Menu','菜单')}">${icon('menu',22)}</a>
+     <button type="button" class="menu-btn js" aria-expanded="false" aria-controls="nav" aria-label="${t('Menu','菜单')}">${icon('menu',22)}${icon('close',22)}</button>
+   </div>
+ </header>`
+}
+export const demoLink=(id,label,cls='try')=>`<a class="${cls}" href="#project-${id}" data-open="${id}">${label} ${icon('arrow',18)}</a>`
+
+export function projectShots(p,t){
+ const keys=sourceImages[p.id]
+ if(!keys)return ''
+ const note={
+   anki:t('Anki Workshop and sample cards. The current editor may differ from these earlier screens.','Anki 小工坊与示例卡片。部分画面来自早期工作台，以实际工具为准。'),
+   exam:t('Local build with original practice questions. Independent of College Board.','本地版本使用自编练习题，与 College Board 无关。'),
+   converter:t('Mac test build with sample files. No signed release yet.','Mac 试用版本，画面中均为示例文件，目前没有签名发行包。'),
+   calc:t('Mac model picker with simulated models. The emulator is not running in this image.','Mac 原生机型选择界面，画面是合成机型样例，未运行模拟器。'),
+   widgets:t('Public library, followed by a local build with 39 interactive examples. Creators retain their rights.','先是线上目录，随后是含 39 个交互示例的本地版本。各组件版权归原作者。'),
+   vocabulary:t('The Japanese lesson editor is currently in Chinese.','日语词汇课件在线编辑界面。'),
+   templates:t('Examples from LC Learning. The 11-template source collection uses CC BY 4.0.','LC Learning 模板示例。11 套源码选集按 CC BY 4.0 授权。')
+ }
+ return `<section class="real-shots"><h3>${t('Inside the product','实际界面')}</h3><p>${note[p.id]}</p>
+ ${keys.map((k,i)=>`<a href="${assets}/work/${k}.webp" target="_blank" rel="noopener noreferrer">${photo(k,p.title+t(' screen ',' 界面 ')+(i+1))}</a>`).join('')}</section>`
+}
+export function catalog({t,projects}){
+ const meta={anki:'Web',exam:'macOS',calc:'macOS',clock:'macOS',atlas:'Web',converter:'macOS',widgets:'Web',templates:'Anki',vocabulary:'Web'}
+ return `<section id="catalog" class="shell catalog" aria-labelledby="catalog-title">
+  <div class="section-top"><h2 id="catalog-title">${t('Try the work','动手试试')}</h2><p>${t('Nine interactive demos, right here in your browser.','九个可以在这里直接操作的演示。')}</p></div>
+  <div class="index-list">${projects.map((p,i)=>`<a class="work-row" href="#project-${p.id}" data-open="${p.id}">
+    <span class="row-no">${String(i+1).padStart(2,'0')}</span>
+    <span class="row-logo">${logo(p.id,31)}</span>
+    <h3>${p.title}</h3><span class="row-copy">${p.demo}</span><span class="row-platform">${meta[p.id]}</span>
+    ${icon('diagonal',23)}
+   </a>`).join('')}</div>
+  <div class="hover-preview" aria-hidden="true"></div>
+ </section>`
 }

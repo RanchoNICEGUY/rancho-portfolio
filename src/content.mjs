@@ -68,9 +68,9 @@ export function makeContent(lang) {
       line: t('Convert files locally on a Mac','在 Mac 本地转换文件'),
       summary: t('I designed a Mac utility for queuing files, choosing a format and converting them on the device. Image and video jobs use different processing paths.','我做了一款 Mac 工具，可以把文件放进队列，指定输出格式，在本机完成转换。图片和视频分别使用不同的处理流程。'),
       stack: 'SwiftUI · ImageIO · VideoToolbox',
-      kind: t('Local Mac app','本地 Mac 应用'),
-      demo: t('Convert the cover image','转换封面图格式'),
-      note: t('This example uses your browser’s image encoder and a built-in illustration. Nothing is uploaded.','这个示例用浏览器对内置插画重新编码，全程无需上传。'),
+      kind: t('Local build · not a signed release','Mac 本机候选 · 未签名发布'),
+      demo: t('Convert a screenshot','转换截图格式'),
+      note: t('This example uses your browser’s image encoder and an image of my converter. Nothing is uploaded.','这个示例用浏览器对转换器的真实截图重新编码，全程无需上传。'),
       links: []
     },
     {

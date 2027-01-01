@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { page } from '../src/page.mjs'
-import { origin } from '../src/profile.mjs'
+import { origin,avatar,brand,images,socials } from '../src/profile.mjs'
 import { github } from '../src/content.mjs'
 import { routes } from '../src/manifest.mjs'
 
@@ -11,19 +11,25 @@ const hrefs=html=>[...html.matchAll(/<a\b[^>]*?\bhref="(https:\/\/[^"]+)"/g)].ma
 test('两种语言均提供正文、学习工具、作品、影像与个人主页',()=>{
   for(const html of documents){
     const main=html.split('<main')[1].split('</main>')[0]
-    for(const id of ['work','about','learning','cue-between','opaque-frame','film','more-work','links']){
+    for(const id of ['work','about','learning','cue-between','opaque-frame','film','more-work','process','catalog','certs']){
       assert.ok(main.includes('id="'+id+'"'),id)
     }
-    for(const value of ['1560','1600','7.5','N1','233','Blackmagic Design','DaVinci Resolve 20','Today Academy','185']){
+    for(const value of ['1560','1600','7.5','N1','233','Blackmagic Design','DaVinci Resolve 20','185','Cursor','Anki','13','16']){
       assert.ok(main.includes(value),value)
     }
-    for(const path of ['/intro','/app','/AI-Anki','/templates','/tools','/learn','/use','/compare','/faq','/collections','/blog']){
+    for(const path of ['/intro','/app','/app?pricing=1','/AI-Anki','/guide','/templates','/tools','/learn','/use','/compare','/faq','/collections','/blog']){
       assert.ok(hrefs(main).includes(origin+path),path)
     }
     assert.ok(hrefs(main).includes('https://widgets.lanche.website/'))
-    assert.doesNotMatch(html,/pricing=|data-ask|mountForm|#contact|#brief|\/api\/|mailto:|<form\b/i)
+    assert.doesNotMatch(html,/data-ask|mountForm|#contact|#brief|\/api\/|<form\b|<textarea\b|copy-brief|Copy brief|期望上线日期|网站类型/i)
+    assert.ok(html.indexOf('id="about"')<html.indexOf('id="work"'))
+    assert.ok(html.indexOf('id="process"')<html.indexOf('id="catalog"'))
+    assert.match(html,/<footer id="links"[\s\S]*Today Academy[\s\S]*mailto:support@lanche.website/)
+    assert.equal((html.match(/mailto:/g)??[]).length,1)
+    assert.match(html,/class="meeting" disabled aria-describedby="booking-note"/)
+    assert.ok(hrefs(html).includes(origin+'/AI-Anki/wecom-qr.jpg'))
   }
-  assert.match(zh,/从零到日语 N1 测试/)
+  assert.match(zh,/从零到参加日语 N1 测试/)
   assert.match(en,/taking the Japanese N1 test/)
   assert.match(zh,/10 个公开作品/)
   assert.match(en,/10 public projects/)
@@ -38,7 +44,7 @@ test('完整工具、发布页、社交地址与限制在两种语言中一致',
     assert.ok(urls.has('https://ranchoniceguy.github.io/'+id+'/'))
   }
   for(const host of ['space.bilibili.com','www.tiktok.com','www.youtube.com','www.kuaishou.com','www.xiaohongshu.com']){
-    assert.equal([...urls].filter(s=>new URL(s).host===host).length,1)
+    assert.equal([...urls].filter(s=>new URL(s).host===host&&!s.includes('/official/material-lib')).length,1)
   }
   for(const [,a] of zh.matchAll(/<a\b([^>]*?\bhref="https:\/\/[^"]+"[^>]*)>/g)){
     assert.match(a,/target="_blank"/)
@@ -61,22 +67,43 @@ test('各画面使用独立的 SVG 引用，内部锚点唯一',()=>{
     assert.equal(ids.length,new Set(ids).size)
     for(const [,key] of html.matchAll(/url\(#([^)]+)\)/g))assert.ok(ids.includes(key),key)
     for(const [,key] of html.matchAll(/href="#([^"]+)"/g))assert.ok(ids.includes(key),key)
-    assert.equal((html.match(/<svg class="seascape"/g)??[]).length,3)
+    assert.equal((html.match(/data-feature="/g)??[]).length,6)
+    assert.match(html,/class="sweep sweep-front"/)
+    assert.doesNotMatch(html,/seascape|handheld|device\.js|\/media\//)
     assert.doesNotMatch(html,/on(?:click|load|error)=|<style\b|\sstyle=/i)
   }
 })
 test('图层与操作控件配有原生键盘入口及无脚本章节导航',()=>{
   for(const html of documents){
-    assert.equal((html.match(/<input type="range"/g)??[]).length,2)
-    assert.match(html,/data-cue aria-label="[^"]+" aria-describedby="cue-time"/)
-    assert.match(html,/data-mask aria-label="[^"]+" aria-describedby="mask-percent"/)
-    assert.match(html,/data-turn .*aria-describedby="example-word"/)
-    const fallback=html.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1]
-    for(const id of ['work','learning','film','about','links'])assert.ok(fallback?.includes('href="#'+id+'"'))
+    for(const id of ['work','catalog','learning','about','links'])assert.ok(html.includes('href="#'+id+'"'))
+    for(const n of ['-1','1'])assert.ok(html.includes('data-turn="'+n+'" type="button"'))
+    for(const [,id,body] of html.matchAll(/data-feature="([^"]+)">([\s\S]+?)<\/article>/g)){
+      assert.ok(body.includes('/logos/'+brand[id]),id)
+      assert.ok(body.includes('/work/'),id)
+      assert.match(body,/href="https:\/\//)
+    }
+    for(const key of Object.keys(images))assert.ok(html.includes('/work/'+key+'.webp'),key)
     assert.equal((html.match(/<article id="project-/g)??[]).length,9)
   }
 })
 test('浏览器和动效模块均位于已声明的静态入口',()=>{
-  for(const path of ['story.js','story.css','app.js','device.js','device.css','site.css'])assert.equal(routes.get('/rancho/assets/'+path),'assets/'+path)
+  for(const path of ['story.js','story.css','app.js','stage.js','vendor/gsap-3151.js','vendor/scroll-trigger-3151.js','site.css'])assert.equal(routes.get('/rancho/assets/'+path),'assets/'+path)
   assert.equal(routes.has('/rancho/assets/form.js'),false)
+})
+
+test('分享图与结构化数据对应本人、原头像和六个公开社交账号',()=>{
+  for(const html of documents){
+    const graph=JSON.parse(html.match(/<script id="schema" type="application\/ld\+json">(.*?)<\/script>/)[1])['@graph']
+    const person=graph.find(n=>n['@type']==='Person')
+    assert.deepEqual(person.sameAs,socials.map(row=>row[3]))
+    assert.equal(person.image,origin+avatar)
+    assert.equal(person.name,'胡启岩')
+    assert.equal(graph.filter(n=>n['@type']==='WebSite').length,2)
+    assert.equal(graph.find(n=>n['@type']==='ProfilePage').mainEntity['@id'],person['@id'])
+    for(const key of ['description','title','image','image:alt']){
+      assert.equal(html.split('name="twitter:'+key+'" content="')[1].split('"')[0],
+        html.split('property="og:'+key+'" content="')[1].split('"')[0])
+    }
+    assert.doesNotMatch(html,/birthDate|"Organization"|AggregateRating|schoolEmail/)
+  }
 })

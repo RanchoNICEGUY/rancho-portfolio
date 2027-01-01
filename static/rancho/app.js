@@ -1,9 +1,10 @@
 import { setupStory } from './story.js'
-import { setupDevice } from './device.js'
+import { setupStage } from './stage.js'
 import { showDemo } from './demos.js'
 
 const root=document.documentElement
 const prefix=root.dataset.base
+const revision='__SITE_BUILD__'
 const get=selector=>document.querySelector(selector)
 let teardown=()=>{}
 const plainClick=e=>e.button===0&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&!e.shiftKey
@@ -24,8 +25,8 @@ function mount(initial={}) {
   get('.fallback')?.remove()
   for(const link of document.querySelectorAll('[data-open]')) link.setAttribute('aria-haspopup','dialog')
   root.classList.add('ready')
-  const device=setupDevice(signal,initial.device)
   const story=setupStory(signal,initial.story)
+  const stage=setupStage(signal,initial.stage)
   const saveTheme=dark=>{
     root.classList.add('recoloring')
     root.dataset.theme=dark?'dark':'light'
@@ -60,15 +61,14 @@ function mount(initial={}) {
     event.preventDefault()
     links[next].focus()
   })
-  on(window,'resize',()=>{if(innerWidth>780)setMenu(false)})
+  on(window,'resize',()=>{if(innerWidth>1070)setMenu(false)})
   on(document,'focusin',e=>{
     if(!nav.contains(e.target)&&!menu.contains(e.target))setMenu(false)
   })
   // history.state 只保存受限来源类别，项目 ID 始终取自已核验的本站模板。
-  const sourceOf=el=>el?.matches('.try')?'try':el?.matches('.screen')?'screen':el?.matches('.view-key')?'key':'row'
+  const sourceOf=el=>el?.matches('.try')?el.closest('section[id], #work')?.id||'try':'row'
   function findOrigin(id,source){
-    if(source==='screen')return get('.screen')
-    if(source==='key')return get('.view-key')
+    if(['work','learning','process','habits'].includes(source)) return get(`#${source} .try[data-open="${id}"]`)
     if(source==='try')return get(`.try[data-open="${id}"]`)
     return null
   }
@@ -79,13 +79,12 @@ function mount(initial={}) {
     returnTo=trigger||findOrigin(id,initial.origin||history.state?.source)||get(`.work-row[data-open="${id}"]`)
     initial.origin=null
     bookmark=history.state?.ranchoModal?{node:returnTo,top:trigger?scrollY:history.state.scrollTop,anchor:history.state.fromHash}:null
-    device.select(id)
     body.replaceChildren(templates.get(id).content.cloneNode(true))
     body.querySelector('[data-title]').id='project-title'
     unmountDemo=showDemo(body.querySelector('[data-demo]'),lang)
     if(!viewer.open)viewer.showModal()
     viewer.scrollTop=0
-    device.refresh()
+    stage.refresh()
     if(!reduce.matches&&!root.classList.contains('motion-off')&&trigger&&!trigger.matches(':focus-visible')) {
       viewer.animate([{opacity:0,transform:'translateY(11px) scale(.988)'},{opacity:1,transform:'none'}],{duration:235,easing:'cubic-bezier(.23,1,.32,1)'})
     }
@@ -96,7 +95,7 @@ function mount(initial={}) {
     active=null
     if(viewer.open)viewer.close()
     body.replaceChildren()
-    device.refresh()
+    stage.refresh()
     if(focus&&returnTo?.isConnected)returnTo.focus({preventScroll:true})
     // 原生历史导航可能在 popstate 后再次对齐上一个锚点。保留用户实际打开作品的位置。
     const saved=bookmark
@@ -114,12 +113,11 @@ function mount(initial={}) {
     if(switching&&routeLang()===lang)invalidateLanguageRequest()
     if(history.state?.ranchoModal&&history.state.lang===routeLang()) history.back()
     else {
-      const direct=!returnTo?.matches('.screen,.view-key')
-      const section=returnTo?.closest('section[id]')?.id
-      const target=section&&['about','learning','work'].includes(section)?'#'+section:'#work'
-      history.replaceState({lang},'',location.pathname+location.search+(direct?target:''))
+      const section=returnTo?.closest('section[id], #work')?.id
+      const target=section?'#'+section:'#catalog'
+      history.replaceState({lang},'',location.pathname+location.search+target)
       closeCase()
-      if(direct&&returnTo){
+      if(returnTo){
         const rect=returnTo.getBoundingClientRect()
         if(rect.top<0||rect.bottom>innerHeight)returnTo.scrollIntoView({block:'center',behavior:'instant'})
       }
@@ -149,17 +147,17 @@ function mount(initial={}) {
     const address=target.pathname, from=location.pathname, request=++languageRequest
     const current=()=>!signal.aborted&&request===languageRequest&&from===location.pathname
     try {
-      const response=await fetch(address,{signal,headers:{Accept:'text/html'}})
+      const response=await fetch(address,{signal,cache:'no-cache',headers:{Accept:'text/html'}})
       if(!response.ok)throw Error('page')
       const content=await response.text()
       // 返回和前进可能先于网络完成，过期的响应不能覆盖更新过的地址。
       if(!current())return
       const html=new DOMParser().parseFromString(content,'text/html')
       const newLang=html.documentElement.dataset.lang
-      if(!html.querySelector('#viewer')||newLang!==(address===prefix+'/en'?'en':'zh'))throw Error('locale')
+      if(html.documentElement.dataset.build!==root.dataset.build||!html.querySelector('#viewer')||newLang!==(address===prefix+'/en'?'en':'zh'))throw Error('locale')
       const origin=active?sourceOf(returnTo):null
-      const snapshot={theme:root.dataset.theme,device:device.state(),story:story.state(),origin}
-      const anchor=['#links','#more-work','.proofs','#opaque-frame','#cue-between','#film','.guide-row','#learning','.recall','.milestones','#about',...Array.from(templates.keys(),id=>'.work-row[data-open="'+id+'"]').reverse(),'#work'].find(s=>get(s).getBoundingClientRect().top<=innerHeight*.24)
+      const snapshot={theme:root.dataset.theme,stage:stage.state(),story:story.state(),origin}
+      const anchor=['#links','#more-work','#learning','#opaque-frame','#cue-between',...Array.from(templates.keys(),id=>'.work-row[data-open="'+id+'"]').reverse(),'#catalog','#work','#process','#film','.practice','[data-moment="3"]','[data-moment="2"]','[data-moment="1"]','#about'].find(s=>get(s)?.getBoundingClientRect().top<=innerHeight*.24)
       const relative=anchor?get(anchor).getBoundingClientRect().top:0
       const oldScroll=scrollY
       const oldViewer=viewer.scrollTop
@@ -170,8 +168,8 @@ function mount(initial={}) {
       root.lang=html.documentElement.lang
       root.dataset.lang=newLang
       document.title=html.title
-      for(const node of html.head.querySelectorAll('meta[property], meta[name=description], link[rel=canonical]')){
-        const sel=node.localName==='link'?'link[rel=canonical]':node.name?'meta[name=description]':`meta[property="${node.getAttribute('property')}"]`
+      for(const node of html.head.querySelectorAll('meta[property], meta[name=description], meta[name^="twitter:"], link[rel=canonical], #schema')){
+        const sel=node.id?'#schema':node.localName==='link'?'link[rel=canonical]':node.name?`meta[name="${node.name}"]`:`meta[property="${node.getAttribute('property')}"]`
         get(sel)?.replaceWith(document.importNode(node,true))
       }
       document.body.replaceWith(document.importNode(html.body,true))
@@ -216,13 +214,47 @@ function mount(initial={}) {
     else sync()
   })
   on(window,'hashchange',()=>{if(!switching)sync()})
-  on(window,'pageshow',()=>{device.refresh();story.refresh()})
+  on(window,'pageshow',event=>{
+    if(event.persisted)checkVersion()
+    stage.refresh()
+    story.refresh()
+  })
+  async function checkVersion(){
+    // 返回旧标签页时只查询当前已发布的首页。版本变化才重载，不在会话中保存任何表单内容。
+    try{
+      const res=await fetch(prefix+'/'+lang,{signal,cache:'no-store',headers:{Accept:'text/html'}})
+      if(!res.ok)return
+      const published=(await res.text()).match(/data-build="([a-f0-9]{16})"/)?.[1]
+      if(published&&published!==revision&&!signal.aborted)requestCurrent(published)
+    }catch{}
+  }
   if(!history.state?.lang)history.replaceState({...history.state,lang},'')
   sync()
+  if(!initial.story&&!active&&location.hash){
+    const target=document.getElementById(location.hash.slice(1))
+    if(target&&performance.getEntriesByType('navigation')[0]?.type==='navigate')target.scrollIntoView({behavior:'instant'})
+  }
   teardown=()=>{
     controller.abort()
     unmountDemo?.()
     if(viewer.open)viewer.close()
   }
 }
-mount()
+
+// A pre-versioning HTML document can still request the old unqualified module.
+// Navigate once to the matching static page before attaching any event listeners.
+function requestCurrent(id){
+  const url=new URL(location.href)
+  if(!['/rancho','/rancho/en','/rancho/zh'].includes(url.pathname))return
+  const en=url.pathname.endsWith('/en')
+  const fallback=document.createElement('a')
+  fallback.href=en?'/rancho/en':'/rancho/zh'
+  fallback.textContent=en?'Reload the portfolio':'重新打开个人站'
+  document.body.replaceChildren(fallback)
+  if(url.searchParams.get('rev')===id)return
+  url.searchParams.set('rev',id)
+  if(!/^#(?:project-[a-z]+|about|catalog|work|links|learning|certs|film|process|top)$/.test(url.hash))url.hash=''
+  location.replace(url)
+}
+if(root.dataset.build===revision)mount()
+else requestCurrent(revision)

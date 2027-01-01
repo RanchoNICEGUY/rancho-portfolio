@@ -1,191 +1,190 @@
-import { base, github } from './content.mjs'
-import { assets } from './profile.mjs'
-import { icon, link, ghLink } from './parts.mjs'
-import { horizon } from './viewfinder.mjs'
+import { base,github } from './content.mjs'
+import { assets, archive, socials } from './profile.mjs'
+import { icon, link, photo, logo, portrait, demoLink } from './parts.mjs'
+import { evidence } from './certificates.mjs'
 
-const open=(id,name)=>`<a class="try" href="#project-${id}" data-open="${id}">${name} ${icon('diagonal',16)}</a>`
-const stamp=`<svg class="stamp" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5.4"><path d="M20 0v40M0 20h40M6 6l28 28M6 34 34 6"/></svg>`
-
-export function introduction({t}){
-  return `<section class="intro" aria-labelledby="name">
-    <p class="folio">${stamp} ${t('Developer & designer','独立开发者与设计师')}</p>
-    <h1 id="name">${t('Rancho <em>Hu</em>','胡启岩')}<span class="dot" aria-hidden="true">.</span></h1>
-    <p class="role">${t('I build study tools and edit films.','我做学习工具，也剪片子。')}</p>
-    <p class="lede">${t('A Japanese word becomes a flashcard. A line of dialogue becomes a subtitle. I make small tools for the work in between.','我是兰彻同学，Rancho Hu。学日语时，我把生词做成卡片。剪片子时，我写了个校准字幕的工具。')}</p>
-    <div class="hero-actions"><a class="primary" href="#work">${t('Explore work','浏览作品')} ${icon('down',19)}</a>${ghLink()}</div>
-   </section>`
+function orbit(){
+  return `<span class="face" aria-hidden="true">
+    <svg class="sweep sweep-back" viewBox="0 0 340 238" fill="none">
+     <path d="M19 180C-10 117 248 6 313 60" pathLength="1"/>
+    </svg>
+    <span class="portrait">${portrait()}</span>
+    <svg class="sweep sweep-front" viewBox="0 0 340 238" fill="none">
+     <path d="M313 60C367 110 56 244 19 180" pathLength="1"/>
+     <circle cx="0" cy="0" r="7"/>
+    </svg>
+  </span>`
 }
-
-function notebook(t){
-  return `<div class="notebook">
-     <div class="study-stage" data-deck>
-       <div class="paper-stack" aria-hidden="true">
-        <div class="note-paper note-paper-back"></div>
-        <div class="note-paper note-paper-middle"></div>
-        <div class="study-leaf">
-          <div class="leaf-side leaf-question"><span class="sheet-num">${t('Japanese','日语')} &nbsp; / &nbsp; 01</span><span lang="ja" class="kanji">灯台</span><span class="sheet-caption" lang="ja">船は<mark>灯台</mark>のそばを通った。</span></div>
-          <div class="leaf-side leaf-answer"><div class="picture">${horizon('memory')}</div><div class="sheet-footer"><span lang="ja">とうだい</span><span>${t('Lighthouse','灯塔')}</span></div></div>
-        </div>
-       </div>
-       <button class="turn-sheet js" type="button" data-turn data-front="${t('See the word','看题面')}" data-back="${t('Check the answer','看答案')}" aria-describedby="example-word">${icon('back',17)}<span>${t('Check the answer','看答案')}</span></button>
-       <span class="sr-only" id="example-word">${t('Japanese word','日语单词')} <span lang="ja">灯台</span></span>
-       <span class="sr-only" id="answer-word"><span lang="ja">とうだい</span> ${t('Lighthouse','灯塔')}</span>
-       <span class="sr-only" role="status" data-answer></span>
-     </div>
-   </div>`
-}
-function productLinks(t){
-  const hosts=[
-    [t('Anki Workshop','Anki 小工坊'),
-     t('Paste text or import Word notes. Check the questions and answers suggested by AI, then export an Anki deck.','粘贴文字或导入 Word 笔记，逐张检查 AI 拆出的问答，再导出能直接导入 Anki 的卡包。'),
-     [link(base+'/intro',t('Overview & 44-second demo','介绍与 44 秒演示')),link(base+'/app',t('Card editor','制卡工作台')),link(base+'/AI-Anki',t('Make cards','开始制卡')),link(github+'/ankicraft',t('Project code','项目源码'))]],
-    [t('Card templates','卡片模板展厅'),
-     t('Preview 15 layouts and find the one-click installer. The GitHub collection contains 11 original templates by LC Learning, licensed under CC BY 4.0.','先预览 15 套模板，再用插件一键安装。GitHub 选集单独收录了 LC Learning 的 11 套原创模板，按 CC BY 4.0 授权。'),
-     [link(base+'/templates',t('Template gallery','预览模板')),link(github+'/anki-card-templates',t('Source collection','源码选集')),link(github+'/anki-card-templates/tree/main/decks',t('Deck files','牌组文件'))]],
-    [t('Widget Studio','组件室'),
-     t('Explore 233 widgets in 9 categories, including clocks, calendars and habit trackers. Copy an iframe into Notion or a website. Each author retains the rights to their work.','从 9 类、233 个组件里挑一个时钟、日历或打卡器，复制 iframe 嵌入 Notion 或网站。各组件版权归原作者，使用时请留意各自的许可。'),
-     [link('https://widgets.lanche.website/',t('Browse widgets (Chinese)','浏览组件室')),open('widgets',t('Try the timer','试用计时器'))]]
-  ]
-  const links=[['/tools',t('Free calculators','免登录小工具')],['/learn',t('Tutorials','使用教程')],['/compare',t('Tool comparisons','工具对比')],['/use',t('Use cases','使用场景')],['/collections',t('Deck collections','卡包专题')],['/faq',t('FAQ','常见问题')],['/blog',t('Shanzhang, a public-interest blog','山长文集 · 公益博客')]]
-  return `<section class="shell study-tools" id="learning" aria-labelledby="study-name">
-   <div class="chapter-head"><h2 id="study-name">${t('Study tools','学习工具')}</h2><a class="jump" href="https://ranchoniceguy.github.io/JAP_to_ppt/" target="_blank" rel="noopener noreferrer">${t('Make Japanese vocabulary slides (Chinese)','制作日语词汇课件')} ${icon('diagonal',17)}</a></div>
-   <div class="shelf">${hosts.map(([title,desc,actions],i)=>`<article><div class="spine" aria-hidden="true"><span>0${i+1}</span><i></i></div><h3>${title}</h3><p>${desc}</p><div class="shelf-links">${actions.join('')}</div></article>`).join('')}</div>
-   <div class="guide-row"><h3>${t('Resources in Chinese','工具与阅读')}</h3><nav aria-label="${t('Study guides and resources','学习指南与阅读')}">${links.map(([path,name])=>link(base+path,name)).join('')}</nav></div>
-  </section>`
-}
-
-export function study({t}){
-  const rules=[
-   [t('One idea per card','一张卡只放一个点'),t('I’d rather split a page into ten small cards than skip one overloaded card every day.','一页笔记，我宁可拆成十张小卡。塞满一张，复习时我只会跳过。')],
-   [t('Recall it with the page closed','合上材料，主动回忆'),t('Take the word on this card. Can I say it in Japanese and picture what it means?','拿这张卡上的「灯台」来说，我得能读出它的日语发音，还能想起它是什么。')],
-   [t('Make each step checkable','把目标拆成能检查的步骤'),t('I pull out key details, find the connecting words, then explain each mistake. That gives me something specific to fix.','先提取关键信息，再定位逻辑词，最后给每道错题归因。写下原因，下次才知道该改哪一步。')],
-   [t('Use it myself, every day','自己先用起来'),t('I built Anki Workshop to save the time I spent making cards by hand. I still use it every day on my own notes.','手工拆卡太慢，我就做了 Anki 小工坊。现在，我每天还在用它整理自己要背的东西。')]
-  ]
-  const stats=[
-    ['1560<small>/1600</small>',t('SAT · June 2025','SAT · 2025 年 6 月官考')],
-    ['7.5',t('IELTS','雅思')],
-    ['5<small> '+t('months','个月')+'</small>',t('From zero to taking the Japanese N1 test','从零到日语 N1 测试')]
-  ]
-  return `<section class="about" id="about" aria-labelledby="about-label">
-   <div class="shell">
-    <div class="personal">
-      <div><h2 id="about-label">${t('About me','关于我')}</h2><p class="byline">${t('Rancho Hu · Lanche','胡启岩 · Rancho Hu')}</p></div>
-      <div class="about-body">
-       <p>${t('I’m Rancho, an independent developer, designer and longtime Anki user. Learning Japanese drew me to the science of memory. I wanted a way to turn a page of notes into questions I could answer the next morning.','我是胡启岩，也叫兰彻同学。我是独立开发者、设计师，也是 Anki 重度用户。学语言让我开始琢磨学习科学，尤其是今天读过的一页笔记，明早合上书还能说出多少。')}</p>
-       <p>${t('I built UniData Atlas when I got tired of jumping between university websites. I also edit, grade and composite video. Working frame by frame has changed how I time the smallest interactions in my apps.','查大学资料时，我总在好几个网页之间来回切换，索性把院校放到一张地图上比较，就有了 UniData Atlas。我也剪视频、调色和做特效合成。剪片子时对几帧的讲究，后来也带到了做界面上。')}</p>
-      </div>
+export function introduction({t,lang}){
+ const roles=t(['Web developer','Student','Teaching assistant','UI/UX designer','Video editor'],['前端开发者','学生','助教','UI/UX 设计师','视频剪辑师'])
+ return `<section class="intro" aria-labelledby="name">
+  <div class="masthead">
+    <h1 id="name" aria-label="${t('Rancho Hu','胡启岩 · Rancho Hu')}">
+      <span class="name-main">${t('Rancho','胡启岩')}</span>
+      ${orbit()}
+      <em lang="en">${t('Hu','Rancho Hu')}</em>
+    </h1>
+    <div class="identity-line">
+      <span class="age">${t('Starting a business at <b>16</b>','<b>16</b> 岁独立创业')}</span>
+      <span class="identity-divider" aria-hidden="true"></span>
+      <span class="identity-change">
+        <span class="role" aria-hidden="true">${roles.map(r=>`<span>${r}</span>`).join('')}</span>
+        <span class="all-roles">${roles.join(t(' · ','、'))}</span>
+      </span>
+      <button type="button" class="pause js" aria-label="${t('Pause motion','暂停动效')}" data-pause aria-pressed="false">${icon('pause',17)}${icon('play',17)}</button>
     </div>
-    <dl class="milestones">${stats.map(([n,s])=>`<div><dt>${s}</dt><dd>${n}</dd></div>`).join('')}</dl>
-    <div class="recall">
-     ${notebook(t)}
-     <div class="method">
-      <h3>${t('How I study','我怎样做一张卡')}</h3>
-      <ol>${rules.map(([title,note],i)=>`<li><span aria-hidden="true">0${i+1}</span><div><h4>${title}</h4><p>${note}</p></div></li>`).join('')}</ol>
-      ${open('anki',t('Try the flashcards','试试翻卡复习'))}
-     </div>
-    </div>
+    <p class="opening">${t('I design and build websites for people and small teams. From the first sketch to launch, you work directly with me.','我为个人和小团队设计、开发网站。<br>从第一张草图到上线，你都可以直接和我聊。')}</p>
+    <a class="to-work" href="#work"><span>${t('See selected work','看作品精选')}</span>${icon('diagonal',20)}</a>
+  </div>
+  <svg class="thread" aria-hidden="true" fill="none"><path pathLength="1"/></svg>
+  <div class="intro-edge shell">
+   <a class="story-jump" href="#about"><span>${icon('down',22)}</span>${t('How I got here','我从哪里开始')}</a>
+   <p lang="${lang==='zh'?'en':'zh-CN'}">${t('胡启岩 · 兰彻同学','Design & Development')}</p>
+  </div>
+ </section>`
+}
+
+function timelineMedia(t,n){
+ const frame=(k,alt,cls='')=>photo(k,alt,'study-image '+cls)
+ const units=[
+  `<div class="beginnings"><span class="age-num">13</span><span class="age-note">${t('years old','岁')}</span><div class="age-photo">${portrait()}</div>
+   <svg viewBox="0 0 530 360" fill="none" aria-hidden="true"><path pathLength="1" d="M152 70C-22 163 5 318 190 310S544 151 489 76C454 28 351 19 257 47M283 22L245 48L290 55"/></svg></div>`,
+  `<div class="study-images notes-planes">${frame('anki-overview',t('Anki Workshop editor','Anki 小工坊工作台'),'distance')}${frame('templates-qa',t('A spaced repetition question and answer','关于间隔重复的问答模板'),'near')}</div>`,
+  `<div class="study-images exam-planes">${frame('ap-local-answer',t('Original question in the local AP Exam Room build','AP 模考室本机自编题目'),'distance')}${frame('ap-local-review',t('Reviewing flagged answers','练习复盘与标记功能'),'near')}</div>`,
+  `<div class="study-images today-planes">${frame('widgets-live',t('Widget Studio library','组件室在线目录'),'distance')}${frame('jap-live',t('Japanese slides with a live preview','日语课件实时预览'),'near')}</div>`
+ ]
+ return `<div class="milestone-scene scene-${n}">${units[n]}</div>`
+}
+
+export function journey({t}){
+ const milestones=[
+   [t('At 13','13 岁'),t('I wanted to play a game I’d built.','我想玩自己写的扫雷。'),
+    t('I’d just discovered AI. I tried rebuilding Minesweeper with GPT, one change and one test at a time. That was my first taste of vibe coding. Then came DingTalk automation and small tools for everyday tasks.','刚接触 AI 时，我想用 GPT 重建扫雷。说一个想法，跑一遍，再调一遍。这是我最早的 Vibe Coding。后来我又试了钉钉自动化，写了些日常小工具。')],
+   [t('Learning by building','从学习开始'),t('My first design started in a notebook.','错题本成了我的设计稿。'),
+    t('I kept rewriting the same things in my notes. As a daily Anki user, I started turning that routine into study software, flashcard tools and automated check-ins.','我每天都用 Anki。整理笔记、复习和打卡总有些重复步骤，于是我做了制卡工具和学习软件，也试过自动打卡。')],
+   [t('Working with Cursor','用上 Cursor 以后'),t('What happens after the last question?','答完最后一道题，然后呢？'),
+    t('Cursor made it easier to try whole workflows. For AP Exam Room, that meant flagging a question, checking it before submitting and finding it again during review. I wrote sample questions to test the entire path.','用上 Cursor，我开始把一件事从头做到尾。比如 AP 模考室，做题时能标记，交卷前能检查，复盘时还能找回错题。我用自编题逐步跑完这个流程。')],
+   [t('Today, at 16','现在，16 岁'),t('I design and ship my own products.','自己设计，自己写，也自己上线。'),
+    t('I’m building my own business around websites, front-end development and AI tools. I’m also learning about international e-commerce and how to integrate cross-border payments.','我开始独立创业，做网站、前端开发、UI/UX 设计和 AI 工具。国际电商和跨境收款接入，也是我正在探索的方向。')]
+ ]
+ return `<section class="journey shell" id="about" aria-labelledby="story-label">
+  <h2 id="story-label" class="sr-only">${t('My story','我的经历')}</h2>
+  <div class="milestones">
+   <div class="lifeline" aria-hidden="true"><div class="lifeline-ink"></div><i></i></div>
+   ${milestones.map(([stage,title,body],i)=>`<article class="moment" data-moment="${i}">
+    <div class="moment-copy"><span class="age-label">${stage}</span><h3>${title}</h3><p>${body}</p></div>
+    ${timelineMedia(t,i)}
+   </article>`).join('')}
+  </div>
+  <div class="milestone-picture" aria-hidden="true"></div>
+ </section>`
+}
+
+export function background({t}){
+ const results=[
+  ['1560<small>/1600</small>',t('SAT · June 2025','SAT · 2025 年 6 月官考')],
+  ['7.5',t('IELTS','雅思')],
+  ['5<small>'+t(' months',' 个月')+'</small>',t('From zero to taking the Japanese N1 test','从零到参加日语 N1 测试')]
+ ]
+ return `<section class="shell practice" id="habits" aria-labelledby="methods">
+   <div class="method-copy"><h2 id="methods">${t('I use what I make.','我自己先用。')}</h2>
+    <p>${t('Learning languages got me interested in the science of memory. Making flashcards by hand took time, so I put my four rules into Anki Workshop.','学语言让我迷上了学习科学。以前我每天手动整理错题，后来把自己用得最顺手的四个习惯写进了 Anki 小工坊。')}</p>
+    <dl class="principles">
+      ${[
+       [t('One idea','最小信息量'),t('Split a long explanation into small cards.','一张卡只放一个知识点。长答案拆成几张。')],
+       [t('Active recall','主动回忆'),t('Close the book and explain it aloud.','合上材料，试着用自己的话复述。')],
+       [t('Check each step','可检查的流程'),t('Pull out the facts, find the connecting words and trace the mistake.','提取关键信息，定位逻辑词，再给错题归因。')],
+       [t('Use it daily','自己先用'),t('I still use the tool every day to study.','我自己每天都用小工坊整理要背的东西。')]
+      ].map(([title,detail])=>`<div><dt>${title}</dt><dd>${detail}</dd></div>`).join('')}
+    </dl>
+    ${demoLink('anki',t('Try a flashcard','试一张问答卡'))}
    </div>
-  </section>${productLinks(t)}`
+   <dl class="results">${results.map(([value,label])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
+ </section>
+ <section class="shell film" id="film" aria-labelledby="film-title">
+   <div><h2 id="film-title">${t('I also edit films.','我也剪片子。')}</h2>
+    <p>${t('Editing taught me to notice half a second. I use that sense of timing when I design how a page moves.','剪辑、调色、做特效，让我对半秒的差别很敏感。做网页时，我也会想，画面该什么时候动，又该在哪里停。')}</p>
+    <a href="${assets}/work/cue-workspace.webp" target="_blank" rel="noopener noreferrer" class="editor-still">${photo('cue-workspace',t('Cue Between, with a shot from my silent short. Open full size.','句间工具里的无声短片《过岬》，打开实图。'))}</a>
+    <a class="text-link" href="#cue-between">${t('See my subtitle editor','看我的字幕工具')} ${icon('down',18)}</a></div>
+   ${evidence(t)}
+ </section>`
+}
+export function collaboration({t}){
+ const steps=[
+  [t('A clear scope','范围说清楚'),t('We decide what your visitor should be able to do. I write down the pages, features and what we’ll check together.','先聊清楚访客来这里要做什么。我会把页面、功能和验收方式写下来，一起确认。'),link(github+'/rancho-portfolio',t('See how I test my site','看本站源码与测试'))],
+  [t('A working preview, early','尽早让你试到'),t('I use AI for repetitive work so I can get a working page in your hands early. Try it on your phone and see what needs to change.','我用 AI 处理重复工作，先把最重要的一页跑起来。你能尽早在手机上点开、试用、提意见。'),demoLink('vocabulary',t('Try the slide maker','试试课件生成器'))],
+  [t('You talk to me','直接和我沟通'),t('Send a sentence or a screenshot. I’ll show you the change, explain the trade-off and agree on the next step with you.','一句话、一张截图，都能把问题讲明白。我把改动做给你看，再一起决定下一步。'),link('https://ranchoniceguy.github.io/opaque-frame/docs/walkthrough.mp4',t('Watch a walkthrough','看一段操作说明'))]
+ ]
+ return `<section class="shell approach" id="process" aria-labelledby="approach-label">
+    <h2 id="approach-label">${t('Working <em>together.</em>','一起做个网站。')}</h2>
+    <ol>${steps.map(([name,info,cta],i)=>`<li><span class="step-no">0${i+1}</span><h3>${name}</h3><p>${info}</p>${cta}</li>`).join('')}</ol>
+ </section>`
 }
 
-const tool=(id,t)=>`<div class="reel-links">${link('https://ranchoniceguy.github.io/'+id+'/',t('Open tool (Chinese)','打开工具'),'live-link')}${link(github+'/'+id,t('Source','源码'))}${link('https://ranchoniceguy.github.io/'+id+'/docs/walkthrough.mp4',t('Walkthrough','操作短片'))}</div>`
-
-function evidence(t) {
-  const proofs=[
-    ['color',t('Colorist','调色'),'The Colorist’s Guide','M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM7 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM17 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z'],
-    ['edit',t('Editor','剪辑'),'The Editor’s Guide','M4 4h6v16H4zM14 4h6v16h-6zM2 8h3m3 0h2m4 0h2m3 0h3M2 16h3m3 0h2m4 0h2m3 0h3'],
-    ['fusion',t('Visual effects','特效合成'),'The Visual Effects Guide','M2 6h7v5H2zM14 14h8v5h-8zM9 8h7v6M6 11v6h8']
-  ]
-  return `<div class="proofs">
-    <div class="proof-head"><h3>DaVinci Resolve 20</h3><p>${t('Blackmagic Design certification · October 26, 2026','Blackmagic Design 官方认证 · 2026 年 10 月 26 日')}</p></div>
-    <ul>${proofs.map(([slug,title,subtitle,path])=>`<li><a data-proof="${slug}" href="${base}/images/certs/${slug}.png" target="_blank" rel="noopener noreferrer">
-      <svg class="seal" aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="${path}"/></svg>
-      <span><strong>${title}</strong><span lang="en">${subtitle}</span></span>
-      <span class="proof-open">${t('Certificate','查看证书')} ${icon('diagonal',14)}</span>
-    </a></li>`).join('')}</ul>
-    <template id="proof-window">
-      <dialog class="proof-modal" aria-labelledby="proof-title">
-       <div class="proof-toolbar"><strong id="proof-title" aria-live="polite"></strong>
-        <button type="button" data-hide-proof autofocus aria-label="${t('Close certificate','关闭证书')}">${icon('close')}</button>
-       </div>
-       <div class="proof-body"><span role="status">${t('Loading certificate…','正在加载证书…')}</span></div>
-       <div class="proof-toolbar">
-         <span data-link-label>${t('Open original','打开原件')} ${icon('diagonal',14)}</span>
-         <button type="button" data-previous-proof aria-label="${t('Previous certificate','上一张证书')}">${icon('left')}</button>
-         <button type="button" data-next-proof aria-label="${t('Next certificate','下一张证书')}">${icon('right')}</button>
-       </div>
-      </dialog>
-    </template>
-  </div>`
-}
-
-export function film({t}){
-  return `<section class="film" id="film" aria-labelledby="film-label">
-   <div class="shell">
-    <div class="film-head"><h2 id="film-label">${t('In the edit','剪辑台上')}</h2><p>${t('Two tools for the last pass before I share a video or a screenshot. Try the timing and masking here with illustrated examples.','分享视频和截图前，我常要校准字幕、遮掉不该出现的信息。下面两段小样，用本站插画和虚构票根演示。')}</p></div>
-    <article class="feature" id="cue-between">
-     <div class="bench cue-bench" data-bench="cue">
-       <div class="movie" aria-hidden="true">
-         <div class="scene-window">${horizon('cut')}</div>
-         <span class="cue-line">${t('The lighthouse comes into view.','灯塔出现在视野里。')}</span>
-       </div>
-       <div class="track js" aria-hidden="true"><div class="ticks"></div><div class="strip">${'<span></span>'.repeat(8)}</div><div class="cue-region"></div><div class="playhead"></div></div>
-       <label class="bench-control js"><span>${t('Scrub preview','拖动预览')}</span><input type="range" min="0" max="8000" value="4400" step="40" data-cue aria-label="${t('Scrub preview in seconds','拖动预览，时间单位为秒')}" aria-describedby="cue-time"><span id="cue-time" class="readout">00:04.40</span></label>
-     </div>
-     <div class="feature-copy">
-       <p class="film-kicker">01 &nbsp; / &nbsp; ${t('Subtitles','字幕校准')}</p>
-       <h3>${t('Cue Between','句间')}</h3>
-       <p>${t('A subtitle that appears half a second early can give away a shot. I line it up with the cut, then check it in context. Try the silent clip included in the full tool.','字幕早出半秒，观众就先读到了下一镜的内容。我会让它贴着剪切点出现，再连着前后两句一起看。打开工具可以用自带的原创无声短片《过岬》练习。')}</p>
-       <p class="spec">${t('Move a single cue, shift the whole track or align two points. Export a new SRT or WebVTT file. The video stays unchanged.','单句调时、整轨平移或两点校准，导出一份新的 SRT 或 WebVTT 字幕，原视频保持不变。')}</p>
-       ${tool('cue-between',t)}
-     </div>
-    </article>
-    <article class="feature" id="opaque-frame">
-     <div class="bench mask-bench" data-bench="mask">
-      <div class="ticket-art" aria-hidden="true">
-       <div class="ticket">
-        <div class="stargaze">
-         <svg viewBox="0 0 170 176" fill="none"><circle cx="87" cy="83" r="58" stroke="#f6c262" stroke-dasharray="1 5"/><path d="m15 86 37-43 36 60 22-28 27-9 13-36" stroke="#f6c262" stroke-width="1.1"/><g fill="#fff8c8">${[[15,86],[52,43],[88,103],[110,75],[137,66],[150,30]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3"/>`).join('')}</g><path fill="#112031" d="M0 170v-47l22 14 13-17 29 15 43-18 25 13 38-25v71H0z"/></svg>
-        </div>
-        <div class="ticket-label"><b>${t('Stargazing','星空观测')}</b><small>${t('Fictional ticket','虚构入场券')}</small>
-        <span class="sample-field">DEMO – 0127<i class="ink-strip"></i></span></div>
-        <div class="stub"><i></i></div>
-       </div>
-      </div>
-      <label class="bench-control js"><span>${t('Cover the code','遮住编号')}</span><input type="range" min="0" max="100" step="1" value="100" data-mask aria-label="${t('Cover the code on the sample ticket','遮住编号，示例票根的遮挡比例')}" aria-describedby="mask-percent"><span id="mask-percent" class="readout">100%</span></label>
-     </div>
-     <div class="feature-copy">
-       <p class="film-kicker">02 &nbsp; / &nbsp; ${t('Image redaction','截图遮挡')}</p>
-       <h3>${t('Opaque Frame','遮页')}</h3>
-       <p>${t('Before posting a screenshot, I cover the details I want to keep private. In the full tool, try drawing a box over the number on a fictional stargazing ticket.','发截图前，我会给需要保留的画面裁好边，再把敏感信息盖严。在完整工具里，可以先拿虚构的观星票根练手。')}</p>
-       <p class="spec">${t('The tool checks the marked pixels in the exported PNG. You still need to check for details you forgot to mark.','导出后会重新读取 PNG，核对已标记区域的像素。漏画的地方仍要自己检查。')}</p>
-       ${tool('opaque-frame',t)}
-     </div>
-    </article>
-    ${evidence(t)}
+export function learning({t}){
+ const tabs=t(['Editor','Multiple choice','Question & answer','Vocabulary'],['工作台','选择题','问答卡','单词卡'])
+ const guides=[
+  ['/intro',t('Intro & 44-second demo','介绍与 44 秒演示')],['/app',t('Card editor','制卡工作台')],
+  ['/tools',t('Free calculators','免登录小工具')],['/learn',t('Tutorials','使用教程')],
+  ['/compare',t('Comparisons','工具对比')],['/use',t('Use cases','使用场景')],
+  ['/collections',t('Deck collections','卡包专题')],['/faq',t('FAQ','常见问题')],
+  ['/guide',t('User guide','操作指南')],['/app?pricing=1',t('Pricing & credits','产品定价与购买积分')],
+  ['/blog',t('Shanzhang · public-interest blog','山长文集 · 公益博客')]
+ ]
+ return `<section id="learning" class="learning shell" aria-labelledby="learn-title">
+  <div class="section-top"><h2 id="learn-title">${t('Learning tools','学习工具')}</h2>
+    ${link('https://ranchoniceguy.github.io/JAP_to_ppt/',t('Make Japanese slides (Chinese)','制作日语词汇课件'))}</div>
+  <div class="workshop">
+   <div class="workshop-copy">
+    <h3>${logo('anki',40)}${t('Anki Workshop','Anki 小工坊')}</h3>
+    <p>${t('Paste text or import a Word file. AI turns your notes into cards. Choose a template, review the result and export an Anki deck.','粘贴文字或导入 Word 文件，AI 会把笔记拆成卡片。选好模板，检查效果，就能导出可直接导入 Anki 的牌组。')}</p>
+    <div class="actions">${link(base+'/AI-Anki',t('Make flashcards','开始制卡'))}${link(github+'/ankicraft',t('Project code','项目源码'))}</div>
+    <nav class="guide-row" aria-label="${t('Study resources in Chinese','学习指南与阅读')}">${guides.map(([path,label])=>link(base+path,label)).join('')}</nav>
    </div>
-  </section>`
+   <div class="workshop-images">
+    <div class="study-tabs js">${tabs.map((tab,i)=>`<button type="button" data-tab="${i}" aria-pressed="${!i}">${tab}</button>`).join('')}</div>
+    <div class="study-views">${archive.map((k,i)=>`<a href="${assets}/archive/shot-${k}-800.webp" target="_blank" rel="noopener noreferrer">
+     <img alt="${tabs[i]}" src="${assets}/archive/shot-${k}-800.webp" width="800" loading="lazy" decoding="async"></a>`).join('')}</div>
+    <small>${t('From the original product site. Open a screen to inspect it.','原产品页实图，可点击查看大图。')}</small>
+   </div>
+  </div>
+  <div class="resource-pair">
+   <article><h3>${t('Card templates','卡片模板')}</h3>
+    <p>${t('Preview 15 layouts and install them with the add-on. The GitHub collection includes 11 original LC Learning templates under CC BY 4.0.','在线预览 15 套模板，用插件一键安装。GitHub 选集单独收录 LC Learning 的 11 套原创模板，按 CC BY 4.0 授权。')}</p>
+    <div class="actions">${link(base+'/templates',t('Browse templates','浏览模板'))}${link(github+'/anki-card-templates',t('Source collection','源码选集'))}${link(github+'/anki-card-templates/tree/main/decks',t('Decks','牌组文件'))}</div></article>
+   <article><h3>${t('Widget Studio','组件室')}</h3>
+    <p>${t('Choose a clock, calendar or tracker from 233 widgets in 9 categories. Embed it in Notion or your own site. Please check each creator’s license.','从 9 类、233 个组件里挑选时钟、日历或打卡器，复制 iframe 嵌入 Notion 或网站。各组件版权归原作者，使用时请留意各自的许可。')}</p>
+    <div class="actions">${link('https://widgets.lanche.website/',t('Open library (Chinese)','浏览组件室'))}${demoLink('widgets',t('Try timer','试用计时器'))}</div></article>
+  </div>
+ </section>`
 }
 
-export function elsewhere({t}){
-  const tools=[['html5','HTML5'],['css','CSS'],['git','Git™']]
-  const profiles=[
-   ['GitHub','https://github.com/RanchoNICEGUY'],
-   [t('Bilibili','哔哩哔哩'),'https://space.bilibili.com/3546729284634796'],
-   ['YouTube · Today Academy','https://www.youtube.com/@Today-academy-151'],
-   ['TikTok','https://www.tiktok.com/@ranchodoge151'],
-   [t('Kuaishou','快手'),'https://www.kuaishou.com/profile/3xhbiwef668wzts'],
-   [t('Xiaohongshu','小红书'),'https://www.xiaohongshu.com/user/profile/68a80156000000001802e2fd']
-  ]
-  return `<section id="links" class="shell elsewhere" aria-labelledby="elsewhere-label">
-    <div><h2 id="elsewhere-label">${t('Elsewhere','找到我')} ${stamp}</h2>
-      <p>${t('Some platforms may ask you to sign in.','部分平台可能需要登录或验证。')}</p>
-    </div>
-    <ul class="profiles">${profiles.map(([name,url])=>`<li>${link(url,name)}</li>`).join('')}</ul>
-    <div class="colophon"><p>${t('Made with HTML, CSS and JavaScript, versioned with Git.','这个站用 HTML、CSS 和 JavaScript 写成，用 Git 管理版本。')}</p>
-      <ul class="tool-list" aria-label="${t('Tools and languages I use','我常用的开发工具与语言')}">
-      ${tools.map(([id,title])=>`<li><span class="logo"><img loading="lazy" src="${assets}/logos/${id}.svg" width="44" height="44" alt=""></span>${title}</li>`).join('')}
-      </ul>
-    </div>
-  </section>`
+export function contact({t}){
+ const git=link('https://git-scm.com/community/logos',t('Git logo','Git 标志'))
+ const html=link('https://www.w3.org/html/logo/',t('HTML5 logo','HTML5 标志'))
+ const cc=link('https://creativecommons.org/licenses/by/3.0/','CC BY 3.0')
+ const css=link('https://github.com/CSS-Next/logo.css','CSS Next')
+ const ks=link('https://www.kuaishou.com/official/material-lib',t('Kuaishou brand resources','快手品牌素材库'))
+ return `<footer id="links" class="shell footer" aria-labelledby="contact-title">
+  <div class="invitation">
+    <h2 id="contact-title">${t('Contact <em>me.</em>','联系我。')}</h2>
+    <p>${t('What should your website do? Send me an idea or a reference on social media. We can start there.','想做一个怎样的网站？在下面的社交平台给我发个想法，或一张喜欢的参考图，我们就从这里聊起。')}</p>
+    <button type="button" class="meeting" disabled aria-describedby="booking-note">${t('Book a Call','预约沟通')} ${icon('diagonal',32)}</button>
+    <small id="booking-note">${t('Call booking is not open yet.','暂未开放预约')}</small>
+  </div>
+  <nav class="socials" aria-label="${t('Find me online','找到我')}">${socials.map(([en,zh,img,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer"><img src="${assets}/logos/social-${img}" alt="" loading="lazy" width="28" height="28">${t(en,zh)}${icon('diagonal',20)}</a>`).join('')}</nav>
+  <div class="support">
+    <img alt="LC Learning" class="wordmark" src="${assets}/logos/anki-wordmark.svg" width="128" height="32" loading="lazy">
+    <h3>${t('Anki Workshop support','Anki 小工坊产品支持')}</h3>
+    <a href="mailto:support@lanche.website">support@lanche.website</a>
+    ${link(base+'/AI-Anki/wecom-qr.jpg',t('WeCom · product help','企业微信 · 产品帮助'))}
+    ${link(base+'/guide',t('User guide','使用指南'))}
+  </div>
+  <div class="foot-row"><span>© Rancho Hu · LC Learning</span>
+   <div class="built">${[['html5','HTML5'],['css','CSS'],['git','Git']].map(([img,title])=>`<img loading="lazy" width="19" height="19" src="${assets}/logos/${img}.svg" alt="${title}">`).join('')}</div>
+   <details><summary>${t('Credits','标志与许可')}</summary>
+   <p>${t(`${git} by Jason Long and ${html} by W3C are used unchanged under ${cc}. Git and its logo are marks of Software Freedom Conservancy, Inc. CSS logo by ${css}. Kuaishou mark from ${ks}. Other marks belong to their respective owners. No endorsement is implied.`,`${git}由 Jason Long 设计，${html}由 W3C 提供，均按 ${cc} 原样使用。Git 名称与标志归 Software Freedom Conservancy, Inc. 所有。CSS 标志来自 ${css}，快手标志来自${ks}。其他标志归各权利人所有，仅用于辨识技术及个人主页。`)}
+    <a href="${assets}/fonts/OFL.txt">Manrope · OFL</a> <a href="${assets}/fonts/instrument-OFL.txt">Instrument Serif · OFL</a> ${link('https://gsap.com/community/standard-license/','GSAP')}</p></details>
+   <a class="top" href="#top">${t('Back to top','回到顶部')} ${icon('up',18)}</a></div>
+ </footer>`
 }

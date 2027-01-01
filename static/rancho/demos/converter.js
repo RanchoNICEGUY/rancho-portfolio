@@ -30,7 +30,7 @@ export function mount(root, lang) {
   scope.innerHTML = `
     <div class="cv-layout">
       <div class="cv-source">
-        <img class="cv-preview" width="1260" height="735" alt="${t('Paper plane over a lake at sunset','夕阳下，纸飞机飞过湖面')}">
+        <img class="cv-preview" width="780" height="1020" alt="${t('File Converter finishing a sample queue','文件转换器完成一组示例任务')}">
         <div class="cv-meta"><span>WebP</span><span class="cv-input-size"></span></div>
       </div>
       <div class="cv-target">
@@ -75,7 +75,7 @@ export function mount(root, lang) {
     convert.setAttribute('aria-disabled','true')
     convert.textContent = t('Loading image…','正在加载图片…')
     try {
-      const response = await fetch(new URL('../media/converter.webp',import.meta.url), { signal, credentials:'omit' })
+      const response = await fetch(new URL('../work/converter-queue.webp',import.meta.url), { signal, credentials:'omit' })
       if (!response.ok) throw Error()
       const input = await response.blob()
       if (signal.aborted) return
@@ -91,7 +91,7 @@ export function mount(root, lang) {
       if (signal.aborted) return
       convert.removeAttribute('aria-disabled')
       convert.textContent = t('Retry','重试')
-      output.textContent = t('Couldn’t open the cover.','无法打开封面。')
+      output.textContent = t('Couldn’t open the screenshot.','无法打开截图。')
     } finally {
       working = false
     }
@@ -115,7 +115,7 @@ export function mount(root, lang) {
       if (signal.aborted) return
       if (current !== selected) return reset()
       download.href = convertedURL = URL.createObjectURL(file)
-      download.download = 'rancho-cover.' + (current === formats.png ? 'png' : 'jpg')
+      download.download = 'rancho-example.' + (current === formats.png ? 'png' : 'jpg')
       download.textContent = t('Download ','下载 ') + current.name
       output.textContent = current.name + ' · ' + bytes(file.size)
       const focused = document.activeElement === convert

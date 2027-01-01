@@ -27,7 +27,7 @@
   aspect-ratio:12/7;
   background:#eaeff2;
   display:block;
-  object-fit:cover;
+  object-fit:contain;
   object-position:50% 32%;
   border-radius:10px;
   margin:0;

@@ -2,7 +2,7 @@
 #viewer{
   background:var(--surface);color:var(--ink);border:0;margin:auto;padding:0;
   width:min(778px,calc(100vw - 56px));max-width:none;max-height:90svh;
-  border-radius:26px;overscroll-behavior:contain;scroll-padding-top:88px;
+  border-radius:12px;overscroll-behavior:contain;scroll-padding-top:88px;
   box-shadow:0 40px 100px #07182433;--padding:clamp(22px,4.8vw,44px)
 }
 #viewer::backdrop{background:#09172287}
@@ -58,3 +58,10 @@ figure img{height:auto;border-radius:12px;border:1px solid var(--rule)}
  .study-toolbar button,.mode-switch button{font-size:14px;padding:7px 12px}
  .demo[data-demo=vocabulary],.demo[data-demo=clock],.demo[data-demo=atlas],.demo[data-demo=calc],.demo[data-demo=converter],.demo[data-demo=exam],.demo[data-demo=widgets]{padding:4px}
 }
+
+.real-shots{margin-top:36px;padding-top:24px;border-top:1px solid var(--rule)}
+.real-shots h3{font-size:23px}
+.real-shots p{font-size:15px;color:var(--sub);line-height:1.6;margin:12px 0 20px}
+.real-shots a{display:grid;place-items:center;min-width:0;background:var(--soft);cursor:zoom-in}
+.real-shots a+a{margin-top:16px}
+.real-shots img{height:auto;width:100%;max-height:72svh;object-fit:contain}

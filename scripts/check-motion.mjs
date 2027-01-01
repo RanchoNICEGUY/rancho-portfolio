@@ -1,251 +1,229 @@
-// 浏览器回归。只读本站公开页面，不提交表单，不访问业务路径。
-import { once } from 'node:events'
-import { createHash } from 'node:crypto'
-import { mkdir,readFile,writeFile } from 'node:fs/promises'
-import { resolve,join } from 'node:path'
 import assert from 'node:assert/strict'
-import { previewServer } from '../server.mjs'
-import { openBrowser } from './browser.mjs'
-import { origin,prefix,languagePath } from '../src/profile.mjs'
-import { routes } from '../src/manifest.mjs'
+import {once} from 'node:events'
+import {mkdir,writeFile} from 'node:fs/promises'
+import {join,resolve} from 'node:path'
+import {openBrowser} from './browser.mjs'
+import {previewServer} from '../server.mjs'
+import {languagePath,origin,prefix} from '../src/profile.mjs'
+import {routes} from '../src/manifest.mjs'
 
-const live=process.argv.includes('--live')
-const evidence=process.env.RANCHO_EVIDENCE?resolve(process.env.RANCHO_EVIDENCE):null
-const server=live?null:previewServer().listen(0,'127.0.0.1')
-if(server)await once(server,'listening')
-const base=live?origin:'http://127.0.0.1:'+server.address().port
+const live=process.argv.includes('--public')
+const app=live?null:previewServer().listen(0,'127.0.0.1')
+if(app)await once(app,'listening')
+const host=live?origin:'http://127.0.0.1:'+app.address().port
+const dir=process.env.RANCHO_EVIDENCE&&resolve(process.env.RANCHO_EVIDENCE)
+if(dir)await mkdir(dir,{recursive:true})
 const browser=await openBrowser()
-const report={utc:new Date().toISOString(),target:live?'public':'local',engine:browser.version(),ok:false,views:[],errors:[],pages:{}}
-if(evidence)await mkdir(evidence,{recursive:true})
-const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
-const save=async()=>{if(evidence)await writeFile(join(evidence,'motion.json'),JSON.stringify(report,null,2))}
-const frame=page=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))))
-const distance=(a,b)=>a.reduce((sum,v,i)=>sum+Math.abs(v-b[i]),0)
-async function run(lang,width,reduced){
-  const mobile=width===390
-  const height=mobile?844:900
-  const id=[lang,width,reduced?'reduced':'motion'].join('-')
-  const locale=lang==='zh'?'zh-CN':'en-US'
-  const p=await browser.newPage({viewport:{width,height},locale,serviceWorkers:'block',extraHTTPHeaders:{'Accept-Language':locale},
-    hasTouch:mobile,isMobile:mobile,colorScheme:'light',reducedMotion:reduced?'reduce':'no-preference'})
-  p.setDefaultTimeout(live?30000:8500)
-  const data={id,loaded:[],shots:[],points:[],reduced,ok:false}
-  report.views.push(data)
-  p.on('pageerror',e=>report.errors.push([id,'page',e.message]))
-  p.on('console',m=>{if(m.type()==='error')report.errors.push([id,'console',m.text().slice(0,130)])})
-  await p.route('**/*',r=>{
-    const req=r.request(),url=new URL(req.url())
-    if(req.method()==='GET'&&url.origin===base&&!url.search&&(routes.has(url.pathname)||live&&url.pathname==='/'))return r.continue()
-    report.errors.push([id,'request',url.pathname.slice(0,80)])
-    return r.abort()
-  })
-  p.on('response',r=>{
-    const name=new URL(r.url()).pathname
-    if(r.status()!==200&&!(live&&name==='/'&&r.status()===302))report.errors.push([id,r.status(),name])
-    data.loaded.push(name)
-  })
-  const shot=async name=>{
-    if(!evidence)return
-    const file=id+'-'+name+'.png'
-    const image=await p.screenshot({path:join(evidence,file)})
-    data.shots.push({file,sha256:digest(image)})
-  }
-  const click=sel=>mobile?p.locator(sel).tap():p.locator(sel).click()
-  const art=()=>p.evaluate(()=>{
-    const css=sel=>getComputedStyle(document.querySelector(sel))
-    const layer=sel=>new DOMMatrixReadOnly(css('.live-art .'+sel).transform)
-    return {ship:layer('cruise').m41,birds:layer('flight').m41,beam:layer('sweep').m11,
-      card:layer('word-leaf').m11,running:document.querySelector('.live-art').getAnimations({subtree:true}).filter(a=>a.playState==='running').length}
-  })
-  const state=()=>p.evaluate(()=>{
-    const get=sel=>document.querySelector(sel)
-    const value=(sel,prop)=>parseFloat(getComputedStyle(get(sel)).getPropertyValue(prop))
-    const matrix=sel=>new DOMMatrixReadOnly(getComputedStyle(get(sel)).transform)
-    const project=get('.screen').dataset.open
-    return {y:Math.round(scrollY),travel:value('.instrument','--travel'),
-      pose:Array.from(matrix('.pivot').toFloat64Array()).map(a=>Number(a.toFixed(3))),
-      print:Array.from(matrix('.far-print').toFloat64Array()).map(a=>Number(a.toFixed(3))),
-      project,selected:document.querySelectorAll('.work-row.is-selected').length,
-      card:matrix('.study-leaf').m11,word:get('[data-turn]').getAttribute('aria-describedby'),
-      cue:Number(get('[data-cue]').value),caption:get('.cue-line').classList.contains('in-cue'),
-      image:matrix('.scene-window').m41,mask:Number(get('[data-mask]').value),paint:matrix('.ink-strip').m11,
-      shots:document.querySelectorAll('.row-shot img').length,
-      overflow:document.documentElement.scrollWidth-innerWidth}
-  })
-  const point=async name=>{
-    await frame(p)
-    const s=await state()
-    assert.equal(s.overflow,0,id+' '+name+' overflow')
-    assert.equal(s.selected,1)
-    assert.equal(await p.locator('dialog[open],form,#brief,#contact,[data-ask]').count(),0)
-    data.points.push({name,...s})
-    return s
-  }
-  const travel=async(selector,ratio,center=true)=>{
-    await p.evaluate(({selector,ratio,center})=>{
-      const box=document.querySelector(selector).getBoundingClientRect()
-      scrollTo({top:scrollY+box.top+(center?box.height*.5:0)-innerHeight*ratio,behavior:'instant'})
-    },{selector,ratio,center})
-    await frame(p)
-  }
-  const seek=async amount=>{
-    await p.evaluate(top=>scrollTo({top,behavior:'instant'}),amount)
-    await frame(p)
+const summary={version:browser.version(),host,layouts:[],failed:[],ok:false}
+const save=async()=>{if(dir)await writeFile(join(dir,'motion.json'),JSON.stringify(summary,null,2)+'\n')}
+const langIds=['opaque-frame','anki','cue-between','exam','widgets','vocabulary']
+async function journey(lang,mobile){
+  const width=mobile?390:1440,height=mobile?844:900
+  const context=await browser.newContext({viewport:{width,height},locale:lang==='en'?'en-US':'zh-CN',isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'})
+  const page=await context.newPage()
+  const key=lang+'-'+width
+  page.setDefaultTimeout(live?25000:8500)
+  const row={key,images:[],order:[],errors:[]}
+  summary.layouts.push(row)
+  const report=e=>row.errors.push(e)
+  page.on('pageerror',e=>report(e.message))
+  page.on('console',m=>{if(m.type()==='error')report(m.text().slice(0,160))})
+  page.on('response',r=>{if(r.status()>=400)report([r.status(),new URL(r.url()).pathname])})
+  const snap=async name=>{if(dir)await page.screenshot({path:join(dir,key+'-'+name+'.png')})}
+  const wait=ms=>page.waitForTimeout(ms)
+  const click=async s=>mobile?page.locator(s).tap():page.locator(s).click()
+  const read=async(s,key)=>page.locator(s).getAttribute(key)
+  const project=async id=>page.locator('#work[data-selected="'+id+'"]').waitFor()
+  const to=async(sel,r=0)=>page.evaluate(([sel,r])=>{
+    const area=document.querySelector(sel).getBoundingClientRect()
+    scrollBy(0,Math.round(area.top+r*(area.height-innerHeight)))
+  },[sel,r])
+  const cdp=await context.newCDPSession(page)
+  const finger=async(dx,dy)=>{
+    const point=t=>({x:Math.round(width*.5+(t-.5)*dx),y:Math.round(height*.4+(t-.5)*dy),id:1})
+    const touch=(type,t)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[point(t)]})
+    await touch('touchStart',0)
+    for(let i=1;i<=14;i++){await touch('touchMove',i/14);await wait(14)}
+    await touch('touchEnd',1)
   }
   try{
-    const response=await p.goto(base+(live?'/':languagePath(lang)),{waitUntil:'domcontentloaded'})
+    const response=await page.goto(host+(live?'/':languagePath(lang)))
     assert.equal(response.status(),200)
-    assert.equal(new URL(p.url()).pathname,languagePath(lang))
-    const pageHash=digest(await response.body())
-    const local=digest(await readFile(new URL('../publication/'+lang+'/index.html',import.meta.url)))
-    assert.equal(pageHash,local)
-    report.pages[lang]=pageHash
-    await p.locator('html.ready').waitFor()
-    await p.evaluate(()=>document.fonts.ready)
-    const first=await point('first')
-    const a=await art()
-    await shot('00-landing')
-    await p.waitForTimeout(reduced?375:1820)
-    const b=await art()
-    data.art=[a,b]
-    assert.equal(await p.locator('[data-pause]').isVisible(),!reduced)
-    assert.equal(first.project,'anki')
-    if(reduced){
-      assert.equal(b.running,0)
-      assert.deepEqual(a,b)
+    assert.equal(new URL(page.url()).pathname,languagePath(lang))
+    await page.locator('html.ready').waitFor()
+    await page.evaluate(()=>document.fonts.ready)
+    row.revision=await read('html','data-build')
+    assert.ok(/^[a-f0-9]{16}$/.test(row.revision))
+    await wait(450)
+    const current=()=>page.evaluate(()=>{
+      const y=document.querySelector('.role').getBoundingClientRect().top
+      return [...document.querySelectorAll('.role span')].find(s=>Math.abs(s.getBoundingClientRect().top-y)<2)?.textContent
+    })
+    const first=await current()
+    const face=()=>page.locator('.portrait').evaluate(n=>getComputedStyle(n).transform)
+    if(!mobile){
+      await page.mouse.move(width*.22,height*.42)
+      await wait(520)
+      const left=await face()
+      await page.mouse.move(width*.83,height*.42)
+      await wait(550)
+      assert.notEqual(await face(),left,'头像跟随鼠标')
+    }
+    await page.waitForFunction(prev=>{
+      const y=document.querySelector('.role').getBoundingClientRect().top
+      return [...document.querySelectorAll('.role span')].some(s=>s.textContent!==prev&&Math.abs(s.getBoundingClientRect().top-y)<2)
+    },first)
+    row.role=[first,await current()]
+    assert.ok(row.role.every(Boolean)&&row.role[0]!==row.role[1])
+    await snap('identity')
+    await click('[data-pause]')
+    assert.equal(await read('[data-pause]','aria-pressed'),'true')
+    assert.ok(await page.locator('.all-roles').isVisible())
+    assert.equal(await page.locator('.role').isVisible(),false)
+    await click('[data-pause]')
+    assert.equal(await read('[data-pause]','aria-pressed'),'false')
+    const progress=[]
+    for(const [i,id] of ['.scene-0','.scene-1','.scene-2','.scene-3'].entries()){
+      await page.locator('[data-moment="'+i+'"]').evaluate(el=>el.scrollIntoView({block:'center'}))
+      await wait(320)
+      const state=await page.evaluate(id=>{
+        const elm=document.querySelector(id),line=document.querySelector('.lifeline-ink')
+        return {fraction:line.getBoundingClientRect().height/line.parentNode.getBoundingClientRect().height,
+          opacity:Number(getComputedStyle(elm).opacity),img:elm.querySelector('img')?.naturalWidth,
+          overflow:document.documentElement.scrollWidth-innerWidth}
+      },id)
+      assert.ok(state.opacity>.92&&state.img&&state.overflow===0,JSON.stringify(state))
+      progress.push(state.fraction)
+      if(i===2)await snap('story')
+    }
+    assert.ok(progress.every((v,i)=>!i||v>progress[i-1]))
+    row.line=progress
+    if(!mobile){
+      await page.locator('.editor-still').hover()
+      await page.locator('.loupe img').waitFor({state:'attached'})
+      await page.mouse.move(3,3)
+      await page.locator('.loupe').waitFor({state:'detached'})
+    }
+    const curtains=[]
+    for(const phase of [.32,.58,.85]){
+      await page.evaluate(r=>scrollBy(0,document.querySelector('.threshold').getBoundingClientRect().top-innerHeight*(1-r)),phase)
+      await wait(310)
+      curtains.push(await page.locator('.horizon').evaluate(el=>getComputedStyle(el).clipPath))
+      await snap('iris-'+phase)
+    }
+    assert.equal(new Set(curtains).size,3)
+    row.iris=curtains
+    await to('#work')
+    await page.locator('.projection.painted').waitFor()
+    row.renderer=await read('.projection','data-projection')
+    const points=[0,1,2,3,4,5,4,3,2,1,0]
+    for(const index of points){
+      await to('#work',index/5)
+      await project(langIds[index])
+      await wait(420)
+      const result=await page.evaluate(()=>{
+        const get=s=>document.querySelector(s),caption=get('.caption:not([hidden])')
+        return {id:get('#work').dataset.selected,caption:caption.dataset.feature,alt:get('.inspect').getAttribute('aria-label'),
+          width:get('.inspect img').naturalWidth,logo:caption.querySelector('img.mark').naturalWidth,
+          progress:parseFloat(get('.floor').style.getPropertyValue('--distance')),
+          pin:get('.theatre').getBoundingClientRect().top,extra:document.documentElement.scrollWidth-innerWidth}
+      })
+      assert.ok(result.logo&&result.width>1000&&result.id===result.caption&&result.extra===0&&Math.abs(result.pin)<2,JSON.stringify(result))
+      if(row.order.length<6)await snap('exhibit-'+index)
+      row.order.push(result)
+    }
+    assert.deepEqual(row.order.map(v=>v.id),points.map(i=>langIds[i]))
+    assert.ok(Math.abs(row.order[0].progress-row.order.at(-1).progress)<2,'反向位移')
+    if(mobile){
+      await finger(-190,2)
+      await project('anki')
+      await wait(410)
+      assert.equal(await page.locator('.closeup').isVisible(),false)
+      await finger(190,2)
+      await project('opaque-frame')
+      await wait(410)
     }else{
-      assert.ok(b.running>=5&&Math.abs(a.birds-b.birds)>20&&Math.abs(a.ship-b.ship)>1,'Expected distinct motion layers')
-      await shot('01-word')
-      await click('[data-pause]')
-      await frame(p)
-      const paused=await art()
-      await p.waitForTimeout(185)
-      assert.equal(paused.running,0)
-      assert.deepEqual(paused,await art())
-      await click('[data-pause]')
-      if(!mobile)await p.mouse.move(12,140)
-      await frame(p)
-      assert.ok((await art()).running>0)
-      data.paused=true
+      await page.mouse.move(240,370)
+      await wait(350)
+      const before=await read('.floor','style')
+      await page.mouse.move(1210,525,{steps:9})
+      await wait(350)
+      assert.notEqual(await read('.floor','style'),before)
+      await page.locator('.inspect').focus()
+      await page.keyboard.press('ArrowRight')
+      await project('anki')
+      await wait(450)
+      await page.keyboard.press('ArrowLeft')
+      await project('opaque-frame')
+      await wait(450)
     }
-    await seek(mobile?218:286)
-    const mid=await point('rolling')
-    await shot('02-device')
-    await seek(mobile?427:555)
-    const docked=await point('docked')
-    assert.ok(docked.y>mid.y&&mid.y>first.y,'Native scroll positions')
-    if(reduced){
-      assert.deepEqual(first.pose,docked.pose)
-      assert.deepEqual(first.print,docked.print)
-    }else{
-      assert.ok(mid.travel>.16&&docked.travel>.82)
-      assert.ok(distance(first.pose,mid.pose)>8&&distance(first.print,mid.print)>10)
-      await seek(0)
-      const reset=await point('reverse')
-      assert.ok(distance(first.pose,reset.pose)<.01&&distance(first.print,reset.print)<.01)
+    await click('.inspect')
+    await page.locator('.closeup[open]').waitFor()
+    await page.keyboard.press('ArrowRight')
+    assert.match(await read('.shot-frame img:first-child','src'),/opaque-proof/)
+    await page.keyboard.press('Escape')
+    await page.locator('.closeup').waitFor({state:'hidden'})
+    for(const n of [1,2,3,0]){
+      await click('[data-tab="'+n+'"]')
+      await page.waitForFunction(()=>document.querySelector('.study-views a:not([hidden]) img')?.naturalWidth===800)
     }
-    if(!mobile&&!reduced){
-      // 暂停键仍持有焦点。先输入真实滚轮，再使用固定位置比较可逆变化。
-      await p.mouse.wheel(0,164)
-      await p.waitForFunction(()=>scrollY>95)
-      await frame(p)
+    for(const id of langIds){
+      assert.equal(await page.locator('[data-feature="'+id+'"] .mark').count(),1)
+      assert.ok((await page.locator('[data-feature="'+id+'"] .actions a').count())>=2)
     }
-    const chosen=['calc','clock','atlas']
-    for(const key of chosen){
-      const sel='.work-row[data-open="'+key+'"]'
-      if(!mobile&&!reduced){
-        const wheel=await p.locator(sel).evaluate(node=>{const b=node.getBoundingClientRect();return Math.round(b.y+b.height/2-innerHeight*.46)})
-        await p.mouse.wheel(0,wheel)
-        await p.waitForFunction(sel=>{const b=document.querySelector(sel).getBoundingClientRect();return Math.abs(b.y+b.height/2-innerHeight*.46)<3},sel)
-        await frame(p)
-      }else await travel(sel,.46)
-      if(!reduced){
-        if(mobile){
-          await p.waitForFunction(s=>document.querySelector(s+' .row-shot img')?.naturalWidth>0,sel)
-          const shift=await p.locator(sel+' .row-shot').evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).m42)
-          assert.ok(Math.abs(shift)<1)
-        }else{
-          await p.waitForFunction(k=>document.querySelector('.screen.has-shot')?.dataset.open===k&&document.querySelector('.preview-shot img')?.src.includes('/'+k+'-'),key)
-        }
-        await p.waitForTimeout(210)
-      }
-      await point('work-'+key)
-      if(key==='clock')await shot('03-project')
+    row.images=await page.evaluate(async()=>{
+      const urls=new Set([...document.querySelectorAll('img'),...[...document.querySelectorAll('template[data-id]')].flatMap(t=>[...t.content.querySelectorAll('img')])].map(img=>new URL(img.getAttribute('src'),location.href).href))
+      return Promise.all([...urls].map(async src=>{
+        const img=new Image()
+        img.src=src
+        await img.decode()
+        const url=new URL(src)
+        return [url.pathname,img.naturalWidth,img.naturalHeight,url.searchParams.get('v')]
+      }))
+    })
+    for(const [url,w,h,revision] of row.images)assert.ok(routes.has(url)&&w>0&&h>0&&revision===row.revision,url)
+    assert.equal(row.images.filter(([url])=>url.startsWith(prefix+'/assets/work/')).length,19)
+    assert.equal(row.images.length,42)
+    const studyBefore=(await page.locator('#learning').boundingBox()).y
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await page.locator('html.motion-off').waitFor()
+    assert.equal(await page.locator('.milestones .milestone-scene').count(),4)
+    assert.equal(await page.locator('.sweeping,.projection.painted').count(),0)
+    await wait(220)
+    row.studyOffset=Math.round((await page.locator('#learning').boundingBox()).y-studyBefore)
+    assert.ok(Math.abs(row.studyOffset)<4,'偏好切换后学习区位移 '+row.studyOffset)
+    await to('#work')
+    await project('opaque-frame')
+    const y=await page.evaluate(()=>scrollY)
+    for(const id of langIds.slice(1)){
+      await click('[data-turn="1"]')
+      await project(id)
+      assert.equal(await page.evaluate(()=>scrollY),y)
     }
-    async function deck(portion){
-      if(mobile)await travel('[data-deck]',1-portion)
-      else await travel('.recall',1-portion,false)
-      return await point('card-'+portion)
-    }
-    const front=await deck(mobile?.19:.5)
-    await shot('04-question')
-    const turn=await deck(mobile?.38:.694)
-    await shot('05-turn')
-    const back=await deck(mobile?.68:.96)
-    await shot('06-answer')
-    if(reduced){
-      assert.equal(front.card,1);assert.equal(back.card,1)
-    }else{
-      assert.ok(front.card>.96&&Math.abs(turn.card)<.94&&back.card<-.96,'Deck rotation '+[front.card,turn.card,back.card])
-      assert.equal(back.word,'answer-word')
-      const again=await deck(mobile?.19:.5)
-      assert.equal(again.word,'example-word')
-      await deck(mobile?.68:.96)
-    }
-    await click('[data-turn]')
-    await p.waitForTimeout(reduced?50:500)
-    const manual=await point('card-manual')
-    assert.notEqual(manual.word,back.word)
-    const seekBench=async(key,portion)=>{
-      await travel('[data-bench="'+key+'"]',1-portion)
-      return point(key+'-'+portion)
-    }
-    const cut1=await seekBench('cue',.18)
-    const cut2=await seekBench('cue',.49)
-    await shot('07-caption')
-    const cut3=await seekBench('cue',.77)
-    if(reduced)assert.deepEqual([cut1.cue,cut2.cue,cut3.cue],[4400,4400,4400])
-    else{
-      assert.ok(cut1.cue<800&&cut2.cue>2800&&cut3.cue>6900)
-      assert.ok(cut1.image-cut3.image>70)
-      assert.deepEqual([cut1.caption,cut2.caption,cut3.caption],[false,true,false])
-    }
-    await seekBench('cue',.5)
-    await p.locator('[data-cue]').focus()
-    await p.keyboard.press('Home')
-    await p.keyboard.press('ArrowRight')
-    await seekBench('cue',.61)
-    assert.equal(await p.locator('[data-cue]').inputValue(),'40')
-    const m1=await seekBench('mask',.14)
-    const m2=await seekBench('mask',.38)
-    await shot('08-covering')
-    const m3=await seekBench('mask',.68)
-    await shot('09-masked')
-    if(reduced)assert.deepEqual([m1.mask,m2.mask,m3.mask],[100,100,100])
-    else assert.ok(m1.paint<.05&&m2.paint>.25&&m2.paint<.75&&m3.paint>.97)
-    await p.locator('[data-mask]').focus()
-    await p.keyboard.press('End')
-    await p.keyboard.press('ArrowLeft')
-    await seekBench('mask',.41)
-    assert.equal(await p.locator('[data-mask]').inputValue(),'99')
-    await p.keyboard.press('Tab')
-    await frame(p)
-    assert.equal((await art()).running,0)
-    await travel('#links',.09,false)
-    await point('links')
-    await shot('10-links')
-    assert.equal(await p.locator('#links .profiles a').count(),6)
-    assert.equal(await p.locator('a[data-proof]').count(),3)
-    assert.ok(!data.loaded.some(s=>!s.startsWith(prefix)&&s!=='/'))
-    data.ok=true
-    console.log(id,'通过',data.points.length,'个位置')
-  }finally{await p.close();await save()}
+    await snap('reduced')
+    await page.emulateMedia({reducedMotion:'no-preference'})
+    await wait(550)
+    await project('vocabulary')
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await wait(450)
+    await project('vocabulary')
+    await click('.gallery-bar [href="#links"]')
+    await page.locator('#links:target').waitFor()
+    assert.equal(await page.locator('.socials a').count(),6)
+    assert.equal(await page.locator('.meeting').isDisabled(),true)
+    assert.equal(await page.locator('form,[data-ask],#contact,#brief').count(),0)
+    assert.deepEqual(row.errors,[])
+    console.log(key,row.renderer,row.order.length+' 次正反向核对，'+row.images.length+' 份图片已解码')
+  }catch(e){await snap('error');throw e}
+  finally{await context.close();await save()}
 }
 try{
- for(const [lang,width] of [['zh',390],['en',1440],['en',390],['zh',1440]]){
-   for(const reduce of [false,true])await run(lang,width,reduce)
+ for(const [lang,mobile] of [['zh',false],['en',true],['en',false],['zh',true]]){
+   try{await journey(lang,mobile)}catch(e){console.error(lang,mobile,e.message);summary.failed.push([lang,mobile,e.message])}
  }
- assert.deepEqual(report.errors,[])
- assert.equal(report.views.length,8)
- report.ok=true
-}finally{await save();await browser.close();server?.close();server?.closeAllConnections()}
+ summary.ok=!summary.failed.length
+ assert.deepEqual(summary.failed,[])
+}finally{
+ await save();await browser.close()
+ if(app){app.close();app.closeAllConnections()}
+}

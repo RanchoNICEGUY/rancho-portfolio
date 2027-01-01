@@ -1,84 +1,61 @@
-# Rancho Hu · 胡启岩
+# 胡启岩 · Rancho Hu
 
-[中文作品站](https://www.lanche.website/rancho) · [English](https://www.lanche.website/rancho/en) · [项目与授权](NOTICES.md)
+[中文版](https://www.lanche.website/rancho/zh) · [English](https://www.lanche.website/rancho/en) · [公开作品目录](https://github.com/RanchoNICEGUY/rancho-projects) · [素材与许可](NOTICES.md)
 
-![立体作品浏览器与海边灯塔](static/rancho/share/rancho-zh.png)
+我为个人和小团队做网站。这个站从我的第一段代码开始，讲我怎样把学语言、整理错题和剪视频时碰到的问题做成工具。作品精选里可以看实际界面，项目索引里可以动手试九个交互示例。
 
-我叫胡启岩，也叫兰彻同学。学日语时，我把生词做成卡片。剪片子时，我写了个校准字幕的工具。这个站收录了我做的学习工具、Mac 应用和影像项目。
+## 在本机运行
 
-- 在[作品目录](https://www.lanche.website/rancho/zh#work)滚动或轻扫设备屏幕，选择一个项目试用。桌面和手机都能查看实际示例的截图。
-- 在[关于我](https://www.lanche.website/rancho/zh#about)翻开一张日语卡，阅读我的学习方法。接着可以[制卡、预览模板或查找组件](https://www.lanche.website/rancho/zh#learning)。
-- 在[剪辑台](https://www.lanche.website/rancho/zh#film)拖动时间轴，或遮住一张虚构票根的编号。完整的[句间](https://ranchoniceguy.github.io/cue-between/)与[遮页](https://ranchoniceguy.github.io/opaque-frame/)另有独立入口。视频和证书原件均未复制进本仓库。
-- [找到我](https://www.lanche.website/rancho/zh#links)列出我在各平台的公开主页。部分平台要求登录或验证。
-
-滚动和触摸使用浏览器原生行为。播放键控制自动动画和轮播，方向键切换作品，Escape 关闭详情。启用系统的减少动态效果偏好后，手动翻卡和拖动滑块仍可用。
-
-## 试用作品
-
-| 项目 | 在浏览器里可以做什么 |
-| --- | --- |
-| [Anki 小工坊](https://www.lanche.website/rancho/zh#project-anki) | 翻看自编记忆卡片，前往原工具制作卡包 |
-| [AP 模考室](https://www.lanche.website/rancho/zh#project-exam) | 试做三科共九道原创练习，标记、复查、核对解析 |
-| [RealCalc](https://www.lanche.website/rancho/zh#project-calc) | 调参数画函数图。原生版本需 Apple Silicon、macOS 15 或更高版本和自备合法 ROM |
-| [Nice Clock](https://www.lanche.website/rancho/zh#project-clock) | 看 144 个小表盘拼出本地时间或 UTC。原始构思来自 elN4ch0 和 Arglin 的 Desmos 作品 |
-| [UniData Atlas](https://www.lanche.website/rancho/zh#project-atlas) | 在地图上比较两所虚构院校 |
-| [文件转换器](https://www.lanche.website/rancho/zh#project-converter) | 将内置插画重新编码为 PNG 或 JPEG 并保存 |
-| [组件室](https://www.lanche.website/rancho/zh#project-widgets) | 调整、启动和暂停专注计时器 |
-| [Anki 卡片模板](https://www.lanche.website/rancho/zh#project-templates) | 对比问答卡和填空卡 |
-| [日语词汇幻灯片](https://www.lanche.website/rancho/zh#project-vocabulary) | 输入词表、调整字号和课次，导出可编辑的 PPTX |
-
-每件作品的网页示例都能在本地运行。部分链接会打开独立项目或发布说明。百度网盘上传值守脚本仅链接到源仓库。当前版默认只观察，不会关机。只有显式启用 `--retry` 才会尝试重新上传，每次运行最多 3 次。暂停的上传需要手动继续。
-
-## 本机运行
-
-需要 Node.js 22.13 或更高版本。生成网页和启动预览只需 Node 内置模块。
+使用 Node.js 22.13 或以上版本和 npm。在仓库根目录执行下面的命令。
 
 ```sh
+npm ci --ignore-scripts
 npm run dev
 ```
 
-打开 [中文](http://127.0.0.1:43172/rancho) 或 [English](http://127.0.0.1:43172/rancho/en)。按 Control + C 停止。预览只监听本机回环地址。
+打开 [本机中文页](http://127.0.0.1:43192/rancho/zh) 或 [本机英文页](http://127.0.0.1:43192/rancho/en)。默认端口是 43192，可用 `PORT` 更改。按 Ctrl+C 关闭。修改站点文件后重新执行 `npm run build` 即可刷新查看。
 
-`src/content.mjs` 保存双语项目介绍和入口。`src/scenes.mjs` 定义封面插画。`src/story.mjs` 保存学习、影像与社交内容，`src/viewfinder.mjs` 绘制可分层运动的海岬。`static/rancho/story.js` 处理滚动进度、翻卡与两段编辑练习。`static/rancho/demos/` 保存按需载入的网页工具。修改后执行 `npm run build` 重新生成页面。
+## 怎样浏览
 
-## 构建与测试
+- 首屏的暂停键可以关闭身份轮换和滚动动效。跟随系统「减少动态效果」时，经历中的图片与文字直接相邻，作品可用前后按钮、方向键和横向手势切换。
+- [作品精选](https://www.lanche.website/rancho/zh#work)随浏览器纵向滚动推进，向上滑可回看。点击画面能看原图、对照两种工作状态，或在新标签页打开。触屏可在原尺寸画面内拖动。
+- [九个演示](https://www.lanche.website/rancho/zh#catalog)展示制卡、练题、函数绘图、时钟、院校比较、图片转换、计时、模板和课件导出。例如[日语词汇课件](https://www.lanche.website/rancho/zh#project-vocabulary)能把词表保存为一词一页的 PPTX。
+- 图像转换和课件导出在浏览器内完成。词表保存在本次演示的内存里，关闭作品或切换语言会重置。网站只在本地保存浅色或深色主题偏好。
+- [联系我](https://www.lanche.website/rancho/zh#links)列出我使用的社交平台。通话预约暂未开放。Anki 产品支持邮箱与企业微信仅用于产品帮助。
+
+## 工程结构
+
+| 路径 | 用途 |
+| --- | --- |
+| `src/page.mjs`、`src/profile.mjs` | 双语入口、人物信息、结构化数据和本地资源 |
+| `src/story.mjs`、`src/parts.mjs`、`src/certificates.mjs` | 个人经历、学习、工作方式、证书和联系 |
+| `src/exhibition.mjs`、`src/content.mjs` | 六件精选作品、九个演示的资料及真实入口 |
+| `static/rancho/story.js` | 身份切换、沿成长线滚动、图片细节和动效偏好 |
+| `static/rancho/stage.js` | 原创曲面投影、WebGL、Canvas 2D 后备绘制、静态图片与大图查看 |
+| `static/rancho/demos/` | 按需加载的浏览器演示 |
+| `src/manifest.mjs`、`scripts/build.mjs` | 文件清单、固定依赖、版本化构建 |
+| `publication/` | 本机构建输出，未纳入 Git |
+
+页面用静态 HTML 提供正文和链接。GSAP 与 ScrollTrigger 读取滚动进度，画面以原生 sticky 定位。离开展厅时停止绘制。无脚本时保留全部作品介绍、产品页面、源代码链接及截图。Blackmagic Design 认证按需从原站打开。
+
+`npm run build` 只接收公开清单中的普通文件。每次构建用输入内容计算版本，样式、主脚本、动态模块、字体和图片携带同一个版本参数。入口按 `/rancho`、`/rancho/zh` 和 `/rancho/en` 提供，资产前缀固定为 `/rancho/assets/`。只将 `publication/` 作为静态目录。原站产品、博客和证书由各自入口提供。
+
+## 验证
 
 ```sh
-npm ci --ignore-scripts --no-audit --no-fund
 npm run build
 npm test
 npm run check:ui
 npm run check:motion
 ```
 
-浏览器测试使用 Playwright 和 axe-core。若本机没有可用的 Chromium 或 Chrome，可运行 `npx playwright install chromium`。可将 `BROWSER_PATH` 指向兼容的浏览器，或设置 `RANCHO_EVIDENCE` 输出测试截图和检查结果。
+浏览器检查使用 Playwright Chromium 或本机 Chrome。可通过 `BROWSER_PATH` 指定可执行文件。缺少浏览器时，可执行 `npx playwright install chromium`。设置 `RANCHO_EVIDENCE` 为输出目录可保存检查记录和画面。默认验证在本机临时端口完成。
 
-```sh
-node scripts/illustrate.mjs --only vocabulary
-node scripts/proof-shots.mjs --source vocabulary
-node scripts/share.mjs
-```
+- 单元测试覆盖双语链接、许可说明、可访问的静态内容、构建与端点、练习题状态、导出文件和分享元数据。
+- `check:ui` 实际操作九个演示，验证图片和演示文稿下载、暂停、语言切换、键盘焦点、脚本延迟时的首屏稳定性、无脚本导航，并用 axe-core 检查 WCAG 相关规则。
+- `check:motion` 在桌面和触屏模拟视口核对滚动方向、投影、手势、原图载入及系统偏好切换。动效是否自然、文案与作品能否看清，仍需回放实录判断。
+- 更新分享图时先构建，再运行 `node scripts/share.mjs`，检查两张 1200 × 630 的 PNG，最后重新构建。生成器只使用本仓库的真实头像、标题、字体和项目界面。
 
-这三条命令分别重绘指定封面、重拍中英文示例、从当前构建拍摄双语分享图。它们会更新对应图片文件。动效验收分别检查桌面、触屏模拟与两种系统动效偏好，比较场景的正向变化、回退位置和手动控制。
+## 项目边界
 
-## 静态托管
-
-只将 `publication/` 内的内容用于静态托管。以下是已配置的访问路径。站点不需要数据库、服务端渲染或第三方脚本。
-
-| 地址 | 文件 |
-| --- | --- |
-| `/rancho` | `index.html` |
-| `/rancho/zh` | `zh/index.html` |
-| `/rancho/en` | `en/index.html` |
-| `/rancho/assets/*` | `assets/*` |
-
-页面语言由地址确定，切换时保留正在查看的作品。九个演示在浏览器内运行。访客输入的词表不会提交到服务器。
-
-字体、标志和项目来源见 [NOTICES.md](NOTICES.md)。公开展示不代表向第三方授予头像、品牌或其他项目的使用权。
-
-## 相关目录
-
-在[更多 GitHub 项目](https://www.lanche.website/rancho#more-work)中可以查看源码或下载 ZIP。解压后打开 `index.html`。
-
-- [Rancho Projects](https://github.com/RanchoNICEGUY/rancho-projects) 提供 10 个公开作品的中英文目录，可按用途、状态和技术栈筛选。
-- [Awesome Vibe Coding](https://github.com/RanchoNICEGUY/awesome-vibe-coding) 将 185 个公开仓库按任务分类，收藏可导出为 Markdown。10 项局部实测，171 项核对了上游说明，4 项许可待核，仅供查阅。各项目的使用条件以原仓库为准。
+网页示例与原生应用分别实现。AP 练习使用自编题，院校和数值为合成示例。RealCalc 的 Mac 发行版需要 Apple Silicon、macOS 15 或更高版本与使用者合法持有的 ROM。文件转换器展示本机版本，当前没有签名发行包。Nice Clock 的原始创意署名、作品截图和依赖许可详见 [NOTICES.md](NOTICES.md)。

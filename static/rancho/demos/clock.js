@@ -98,7 +98,7 @@ export function mount(root, lang) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const events = new AbortController()
   const { signal } = events
-  let utc = false, paused = reduced.matches, visible = false
+  let utc = false, paused = reduced.matches || document.documentElement.classList.contains('motion-off'), visible = false
   let instant = Date.now(), digits = '', timer, frame
 
   function stop() {

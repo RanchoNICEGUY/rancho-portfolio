@@ -1,24 +1,19 @@
-import { makeContent } from './content.mjs'
-import { marks, assets, prefix } from './profile.mjs'
-
-export const expected = new Set([
-  'rancho/site.css','rancho/story.css','rancho/story.js','rancho/device.js','rancho/device.css','rancho/details.css','rancho/icon.svg','rancho/app.js','rancho/demos.js',
-  'rancho/demos/converter.js','rancho/demos/converter.css','rancho/demos/study.js','rancho/demos/study.css',
-  'rancho/demos/clock.js','rancho/demos/clock.css',
-  'rancho/demos/vocabulary.js','rancho/demos/vocabulary.css',
-  'rancho/demos/calc.js','rancho/demos/calc.css','rancho/demos/atlas.js','rancho/demos/atlas.css',
-  'rancho/fonts/manrope-latin.woff2','rancho/fonts/OFL.txt',
-  ...marks.map(name=>'rancho/logos/'+name),
-  ...['zh','en'].flatMap(lang=>makeContent(lang).projects.map(p=>'rancho/previews/'+p.id+'-'+lang+'.png')),
-  ...makeContent('en').projects.map(p=>'rancho/media/'+p.id+'-small.webp'),
-  ...makeContent('en').projects.map(p=>'rancho/media/'+p.id+'.webp'),
-  'rancho/share/rancho-zh.png','rancho/share/rancho-en.png'
+import { marks, images, archive, assets, prefix } from './profile.mjs'
+export const packages=new Map([
+  ['vendor/gsap-3151.js','gsap/dist/gsap.min.js'],
+  ['vendor/scroll-trigger-3151.js','gsap/dist/ScrollTrigger.min.js'],
+  ['fonts/instrument-italic.woff2','@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2'],
+  ['fonts/instrument-OFL.txt','@fontsource/instrument-serif/LICENSE']
 ])
-
+export const expected=new Set([
+  'site.css','story.css','story.js','stage.js','details.css','app.js','demos.js',
+  ...['converter','study','clock','vocabulary','calc','atlas'].flatMap(n=>['demos/'+n+'.js','demos/'+n+'.css']),
+  'fonts/manrope-latin.woff2','fonts/OFL.txt','person/rancho.png',
+  ...marks.map(n=>'logos/'+n),...Object.keys(images).map(n=>'work/'+n+'.webp'),
+  ...archive.map(n=>'archive/shot-'+n+'-800.webp'),
+  'share/rancho-zh.png','share/rancho-en.png'
+].map(n=>'rancho/'+n))
 export const routes=new Map([
-  [prefix,'index.html'],[prefix+'/en','en/index.html'],[prefix+'/zh','zh/index.html'],
-  ...[...expected].map(name=>{
-    const file=name.slice('rancho/'.length)
-    return [assets+'/'+file,'assets/'+file]
-  })
+ [prefix,'index.html'],[prefix+'/en','en/index.html'],[prefix+'/zh','zh/index.html'],
+ ...[...[...expected].map(n=>n.slice(7)),...packages.keys()].map(f=>[assets+'/'+f,'assets/'+f])
 ])

@@ -2,7 +2,8 @@ import { readFile, writeFile, mkdir, readdir, lstat, rename, mkdtemp, rmdir } fr
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { page } from '../src/page.mjs'
-import { routes, expected } from '../src/manifest.mjs'
+import { routes, expected, packages } from '../src/manifest.mjs'
+import { createHash } from 'node:crypto'
 
 const here=fileURLToPath(new URL('../',import.meta.url))
 const output=join(here,'publication')
@@ -29,11 +30,23 @@ for(const name of await files(output)){
   if(!published.has(name))throw Error('构建目录存在清单外的文件，请先检查 '+name)
 }
 const block=/\/Users\/|\.env\b|[A-Za-z0-9]{32}:AA|(?:sk[-_]|ghp_)[a-zA-Z0-9_-]{20,}|-----BEGIN [A-Z ]+PRIVATE KEY-----|\/api\/inquiries|inquiry-mode/i
+// 相同的构建输入产生同一组 URL。HTML 入口不缓存，所有本地依赖及动态模块共享本次摘要。
+const raw=new Map(),hash=createHash('sha256')
+for(const file of [...published].sort()){
+  const rel=file.slice(7)
+  const body=file.startsWith('assets/')
+    ? await readFile(packages.has(rel)?join(here,'node_modules',packages.get(rel)):join(assets,'rancho',rel))
+    : Buffer.from(page(file==='en/index.html'?'en':'zh'))
+  hash.update(file+'\0'+body.length+'\0').update(body)
+  raw.set(file,body)
+}
+const revision=hash.digest('hex').slice(0,16)
+const localURL=/(?:\/rancho\/assets\/|\.{1,2}\/)(?:[a-z]+\/)?[\w-]+\.(?:css|js|png|svg|webp|woff2)(?=["')\x60])/g
 const contents=new Map()
-for(const name of published){
-  const body=name.startsWith('assets/')
-    ? await readFile(join(assets,'rancho',name.slice(7)))
-    : Buffer.from(page(name==='en/index.html'?'en':'zh'))
+for(const [name,data] of raw){
+  const body=/\.(html|js|css)$/.test(name)&&!name.startsWith('assets/vendor/')
+    ? Buffer.from(data.toString().replace(localURL,file=>file+'?v='+revision).replaceAll('__SITE_BUILD__',revision))
+    : data
   if(/\.(html|js|css|svg|txt)$/.test(name)&&block.test(body.toString()))throw Error('需复核文件 '+name)
   if(name.endsWith('.html')){
     const html=body.toString()
@@ -53,4 +66,4 @@ for(const [name,body] of contents){
   await rename(tmp,file)
 }
 await rmdir(staging)
-console.log('已构建正式入口及中英两页，'+expected.size+' 个静态文件，共 '+[...contents.values()].reduce((n,b)=>n+b.length,0)+' 字节。')
+console.log('已构建正式入口及中英两页，'+(published.size-3)+' 个静态文件，共 '+[...contents.values()].reduce((n,b)=>n+b.length,0)+' 字节。')

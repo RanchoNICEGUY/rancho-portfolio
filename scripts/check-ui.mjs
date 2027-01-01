@@ -13,7 +13,7 @@ const evidence=process.env.RANCHO_EVIDENCE?resolve(process.env.RANCHO_EVIDENCE):
 if(evidence)await mkdir(evidence,{recursive:true})
 const app=usePreview?null:previewServer()
 if(app){app.listen(0,'127.0.0.1');await once(app,'listening')}
-const base='http://127.0.0.1:'+(app?.address().port??43172)
+const base='http://127.0.0.1:'+(app?.address().port??43192)
 const browser=await openBrowser()
 const axeSource=await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'),'utf8')
 const results={start:new Date().toISOString(),browser:browser.version(),target:usePreview?'本机预览':'静态站点',layouts:[],demos:[],axe:[],offsite:[],errors:[]}
@@ -58,17 +58,20 @@ async function home(p,lang,path=prefix+'/'+lang){
   await p.goto(base+path)
   await wait(p,'html.ready')
   await p.evaluate(()=>document.fonts.ready)
-  await p.waitForFunction(()=>document.querySelector('.cover').naturalWidth>0)
+  await p.waitForFunction(()=>document.querySelector('#name img').naturalWidth>0)
   assert.equal(await p.locator('html').getAttribute('data-lang'),lang)
   assert.equal(await p.locator('.work-row').count(),ids.length)
+  assert.equal(await p.locator('form, #brief, #contact, [data-ask], [href="#contact"]').count(),0)
+  assert.equal(await p.locator('.meeting').isDisabled(),true)
   const info=await p.evaluate(()=>{
-    const box=document.querySelector('.instrument').getBoundingClientRect()
-    const role=document.querySelector('.role').getBoundingClientRect()
-    const actions=document.querySelector('.hero-actions').getBoundingClientRect()
-    return {lang:document.documentElement.lang,width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,viewerWidth:Math.round(box.width),overlap:innerWidth<=780?box.y<actions.bottom:box.x<role.right}
+    const face=document.querySelector('.portrait').getBoundingClientRect()
+    const copy=document.querySelector('.identity-line').getBoundingClientRect()
+    const avatar=document.querySelector('.portrait img')
+    return {lang:document.documentElement.lang,width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,
+      portrait:avatar.naturalWidth,display:Math.round(face.width),overlap:face.bottom>copy.top}
   })
   assert.equal(info.width,info.scrollWidth,'整页横滚')
-  assert.ok(info.viewerWidth>220&&!info.overlap,JSON.stringify(info))
+  assert.ok(info.display>84&&!info.overlap&&info.portrait===643,JSON.stringify(info))
   results.layouts.push(info)
 }
 async function verifyDemo(p,id,lang){
@@ -187,41 +190,56 @@ try{
     await audit(p,'home-'+key)
     if(w<600){
       await click(p,'.menu-btn')
-      assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('href')),'#work')
+      assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('href')),'#about')
       await p.keyboard.press('Escape')
       assert.equal(await p.evaluate(()=>document.activeElement.className),'menu-btn js')
     }
-    await click(p,'.next')
-    assert.equal(await p.locator('.screen').getAttribute('data-open'),ids[1])
-    await click(p,'.prev')
-    await click(p,'.view-key')
-    await wait(p,'dialog .study-card')
-    await p.keyboard.press('Escape')
-    await p.locator('dialog').waitFor({state:'hidden'})
-    await click(p,'.hero-actions a.primary')
+    await click(p,'.to-work')
     await p.waitForURL('**#work')
-    await p.waitForFunction(()=>Math.abs(document.querySelector('#work').getBoundingClientRect().top)<70)
+    await p.waitForFunction(()=>Math.abs(document.querySelector('#work').getBoundingClientRect().top)<2)
+    await p.locator('.projection.painted').waitFor()
     await snapshot(p,'work-'+key)
+    await click(p,'.inspect')
+    await wait(p,'.closeup[open] .shot-frame img:first-child')
+    assert.equal(await p.locator('.actual-size').getAttribute('aria-pressed'),String(w<700))
+    if(w<700){
+      const before=await p.locator('.shot-frame').evaluate(el=>[el.scrollWidth,el.clientWidth,el.scrollLeft])
+      assert.ok(before[0]>before[1]&&before[2]>0)
+    }
+    await click(p,'.actual-size')
+    assert.equal(await p.locator('.actual-size').getAttribute('aria-pressed'),String(w>=700))
+    await click(p,'.shot-tabs button:nth-child(2)')
+    await p.waitForFunction(()=>document.querySelector('.shot-frame img').naturalWidth===1440)
+    assert.match(await p.locator('.shot-frame img:first-child').getAttribute('src'),/opaque-proof\.webp\?v=/)
+    assert.equal(await p.locator('.original-file').getAttribute('href'),base+await p.locator('.shot-frame img:first-child').getAttribute('src'))
+    await audit(p,'zoom-'+key)
+    await p.keyboard.press('Escape')
+    await p.locator('.closeup').waitFor({state:'hidden'})
+    await click(p,'[data-turn="1"]')
+    await p.locator('#work[data-selected="anki"]').waitFor()
+    await click(p,'#work [data-open="anki"]')
+    await wait(p,'#viewer .study-card')
+    await p.keyboard.press('Escape')
+    await p.locator('#viewer').waitFor({state:'hidden'})
+    await click(p,'.skip-reel')
+    await p.waitForURL('**#catalog')
     for(const id of ids){
       const target='.work-row[data-open="'+id+'"]'
-      if(w>780){
+      if(w>780&&!['atlas','clock'].includes(id)){
         await p.locator(target).hover()
-        await p.waitForFunction(expected=>{
-          const img=document.querySelector('.screen.has-shot .preview-shot img')
-          return img?.naturalWidth>0&&img.src.endsWith('/'+expected+'.png')
-        },id+'-'+lang)
+        await p.waitForFunction(()=>document.querySelector('.hover-preview img')?.naturalWidth>0)
       }
       await click(p,target)
       await wait(p,'.demo > *')
       assert.equal(await p.locator('dialog [data-ask],dialog [href="#contact"]').count(),0)
       assert.equal(await text(p,'#project-title'), title(id,lang))
-      const dim=await p.locator('dialog').evaluate(d=>[d.scrollWidth,d.clientWidth])
+      const dim=await p.locator('#viewer').evaluate(d=>[d.scrollWidth,d.clientWidth])
       assert.equal(...dim)
       if((w===1440&&lang==='en')||(w===390&&lang==='zh'))await audit(p,id+'-'+key)
       if (['atlas','calc','clock','exam','vocabulary'].includes(id))await snapshot(p,id+'-'+key)
       await verifyDemo(p,id,lang)
       await click(p,'[data-close]')
-      await p.locator('dialog').waitFor({state:'hidden'})
+      await p.locator('#viewer').waitFor({state:'hidden'})
       assert.equal(await p.evaluate(()=>document.activeElement.dataset.open),id)
     }
     await click(p,'[data-theme-toggle]')
@@ -236,25 +254,29 @@ try{
     const p=await newPage(width,width===640?450:844,width%2?'en':'zh',{reducedMotion:'reduce'})
     await home(p,width%2?'en':'zh')
     assert.ok(await p.locator('[data-pause]').isHidden())
-    await click(p,'.next')
-    assert.equal(await p.locator('.screen').getAttribute('data-open'),ids[1])
+    await click(p,'[data-turn="1"]')
+    assert.equal(await p.locator('#work').getAttribute('data-selected'),'anki')
     await p.close()
   }
   const noJS=await newPage(390,844,'zh',{javaScriptEnabled:false})
   await noJS.goto(base+prefix+'/en')
   assert.equal(await noJS.locator('.fallback article').count(),ids.length)
   assert.equal(await noJS.locator('#brief').isVisible(),false)
+  await click(noJS,'.plain-menu')
+  await wait(noJS,'#nav:target')
+  await click(noJS,'#nav a[href="#catalog"]')
+  await wait(noJS,'#catalog:target')
   await click(noJS,'.work-row[data-open="clock"]')
   await wait(noJS,'#project-clock:target')
-  // 原生锚点的平滑滚动在 URL 变更之后才到达目标。
+  // 原生锚点按设备像素对齐，保留不到半个 CSS 像素的舍入误差。
   // 脚本关闭时用测试进程逐次读取位置，避免依赖页面里的定时器。
   const target=noJS.locator('#project-clock:target')
   let position=await target.boundingBox()
-  for(let n=0;n<85&&(!position||position.y<0||position.y>=844/3);n++){
+  for(let n=0;n<85&&(!position||position.y< -0.5||position.y>=844/3);n++){
     await noJS.waitForTimeout(80)
     position=await target.boundingBox()
   }
-  assert.ok(position&&position.y>=0&&position.y<844/3,JSON.stringify(position))
+  assert.ok(position&&position.y>=-0.5&&position.y<844/3,JSON.stringify(position))
   assert.equal(await noJS.locator('#project-clock .case-links a').getAttribute('href'),'https://github.com/RanchoNICEGUY/Nice-clock')
   await click(noJS,'#project-clock .plain-nav [lang="zh-CN"]')
   await wait(noJS,'#project-clock:target')
@@ -262,8 +284,8 @@ try{
   results.textViews=[]
   for(const lang of ['zh','en']){
     const plain=await newPage(lang==='en'?1440:390,844,lang,{reducedMotion:'reduce'})
-    const blocked=lang==='zh'?'device.js':'app.js'
-    await plain.route('**/rancho/assets/'+blocked,route=>route.abort())
+    const blocked=lang==='zh'?'stage.js':'app.js'
+    await plain.route('**/rancho/assets/'+blocked+'*',route=>route.abort())
     await plain.goto(base+prefix+'/'+lang)
     const links=plain.locator('#more-work a')
     const external=await links.evaluateAll(nodes=>nodes.map(node=>node.href))
@@ -302,10 +324,10 @@ try{
   await deep.goto(base+prefix+'/en#project-templates')
   await wait(deep,'dialog .study-card')
   await click(deep,'dialog [data-switch]')
-  await deep.waitForFunction(()=>document.documentElement.lang==='zh-CN'&&document.querySelector('dialog').open)
+  await deep.waitForFunction(()=>document.documentElement.lang==='zh-CN'&&document.querySelector('#viewer').open)
   assert.equal(await text(deep,'#project-title'),title('templates','zh'))
   await deep.keyboard.press('Escape')
-  await deep.locator('dialog').waitFor({state:'hidden'})
+  await deep.locator('#viewer').waitFor({state:'hidden'})
   await deep.waitForFunction(()=>document.activeElement.getBoundingClientRect().top<innerHeight)
   await deep.close()
   const direct=await newPage(390,844,'en',{reducedMotion:'reduce'})
@@ -317,6 +339,34 @@ try{
   await direct.goForward()
   await direct.waitForFunction(()=>document.documentElement.lang==='en')
   await direct.close()
+  // Delay enhancement until after the first paint. Normal and script-free
+  // navigation must both leave the visitor on a stable first screen.
+  results.firstPaint=[]
+  for(const width of [390,1440])for(const lang of ['zh','en']){
+    const p=await newPage(width,844,lang,{reducedMotion:'no-preference'})
+    await p.addInitScript(()=>{
+      window.shifts=[]
+      if(PerformanceObserver.supportedEntryTypes.includes('layout-shift')){
+        new PerformanceObserver(entries=>{
+          for(const item of entries.getEntries())if(!item.hadRecentInput)window.shifts.push(item.value)
+        }).observe({type:'layout-shift',buffered:true})
+      }
+    })
+    await p.route('**/app.js*',async route=>{
+      await new Promise(resolve=>setTimeout(resolve,400))
+      await route.fallback()
+    })
+    await p.goto(base+prefix+'/'+lang)
+    await wait(p,'html.ready')
+    await p.evaluate(()=>document.fonts.ready)
+    await p.waitForTimeout(300)
+    const score=await p.evaluate(()=>PerformanceObserver.supportedEntryTypes.includes('layout-shift')
+      ?window.shifts.reduce((sum,n)=>sum+n,0):null)
+    results.firstPaint.push({lang,width,score})
+    assert.ok(score!==null&&score<.1,'Layout shifted on startup '+lang+' '+width+' '+score)
+    await p.close()
+  }
+
   assert.deepEqual(results.errors,[])
   assert.deepEqual(results.offsite,[])
   results.ok=true

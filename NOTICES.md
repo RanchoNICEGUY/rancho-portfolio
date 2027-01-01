@@ -1,6 +1,6 @@
 # 来源与署名
 
-站点中的文字、界面、程序绘制的九幅封面、交互示例和示例截屏与各原项目分开维护。公开仓库链接仅用于查证和访问。原项目的许可不延伸到整个作品站，第三方商标也不纳入本站代码授权。
+站内的真实产品画面、原站头像和标志用于展示胡启岩的作品与公开账号。九个网页交互示例独立实现，演示数据与原项目分开维护。各作品的授权范围请查阅相应项目，产品和平台标志归各自权利人所有。
 
 ## 网站随附文件
 
@@ -13,14 +13,20 @@
 
 上表路径相对 `static/rancho/`。图形用于辨认技术，不表示认证、赞助或合作关系。
 
+## 运行依赖与图片
+
+- [GSAP 3.15.1](https://www.npmjs.com/package/gsap/v/3.15.1) 的核心和 ScrollTrigger 用于本站动画。构建时从锁定依赖提取浏览器文件，保留版权声明，适用 [GSAP 标准许可](https://gsap.com/standard-license)。
+- [Instrument Serif](https://github.com/google/fonts/tree/main/ofl/instrumentserif) 拉丁字符斜体取自 [@fontsource/instrument-serif 6.0.1](https://www.npmjs.com/package/@fontsource/instrument-serif/v/6.0.1)。构建时将 [SIL Open Font License 1.1](https://github.com/google/fonts/blob/main/ofl/instrumentserif/OFL.txt) 与字体一起放入 `assets/fonts/`。
+- 原站头像及 Anki 小工坊的标志和实图来自[胡启岩的原站](https://www.lanche.website/?legacy=1)。公开头像副本仅移除了 XMP 元数据，压缩像素数据未变。其余作品画面截自各项目的公开界面或使用演示数据的本地候选版本。图中版本与平台见作品说明。两张分享图由本站排版生成。第三方内容和个人素材未授予一揽子再分发许可。
+- GitHub、哔哩哔哩和小红书标志取自 [Simple Icons](https://github.com/simple-icons/simple-icons) 的 [CC0 图标集](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md)。YouTube、TikTok 标志来自 [Iconify 的 Logos 集](https://icon-sets.iconify.design/logos/)（[CC0 1.0](https://github.com/gilbarbara/logos/blob/main/LICENSE.txt)）。快手标志来自[快手官方素材库](https://www.kuaishou.com/official/material-lib)。仅在对应公开账号链接中展示。商标使用仍需遵循各品牌规范。
+
 ## 演示内容
 
 - [AP Exam Room v1.1.0](https://github.com/RanchoNICEGUY/ap-exam-room/releases/tag/v1.1.0) 的三套公开演示（demo_calc_bc、demo_stats、demo_csa）可从作品链接访问。本站使用另外编写的九道原创练习题，无原项目题库、试卷、第三方引擎或官方试题。本项目与 College Board 无隶属关系。
 - [日语词汇幻灯片](https://github.com/RanchoNICEGUY/JAP_to_ppt) 链接到完整网页工具和项目来源。本站的 Office Open XML 打包及导出器独立实现，不含原项目文件、外部脚本或课件。
-- [Nice Clock](https://github.com/RanchoNICEGUY/Nice-clock) 的时钟构思源自 elN4ch0 与 Arglin 在 Desmos 创作的 Clock in a Clock。此处用相邻方格边界独立绘制，不包含原生 Swift 项目代码或原公式。示例图固定在 12 时 34 分 56 秒，以便核对表盘，交互版读取访客设备时间。
-- [RealCalc v1.0.0](https://github.com/RanchoNICEGUY/RealCalc/releases/tag/v1.0.0) 面向 Apple Silicon 与 macOS 15 或以上版本，需自备合法 ROM。网页仅演示独立函数绘图，不包含模拟器、固件、外观或按键音。
-
-- 句间与遮页仅提供完整工具、说明短片和源码入口。时间轴、日语翻卡及遮挡小样均为本站独立实现。海岬由程序绘制，票根上的编号为虚构示例。未复用这两个仓库中的视频、图片或实现。
+- [Nice Clock](https://github.com/RanchoNICEGUY/Nice-clock) 的时钟构思源自 elN4ch0 与 Arglin 在 Desmos 创作的 Clock in a Clock。此处用相邻方格边界独立绘制，不包含原生 Swift 项目代码或原公式。交互版读取访客设备时间。
+- [RealCalc v1.0.0](https://github.com/RanchoNICEGUY/RealCalc/releases/tag/v1.0.0) 面向 Apple Silicon 与 macOS 15 或以上版本，需自备合法 ROM。网页互动示例只提供独立函数绘图，不包含模拟器、固件或按键音。
+- [句间](https://github.com/RanchoNICEGUY/cue-between)与[遮页](https://github.com/RanchoNICEGUY/opaque-frame)展示真实工具界面，并提供使用、说明短片和源码入口。短片由原项目托管。
 - 原站公开的调色、剪辑和特效合成证书按需打开。证书图像及签发方标志未随源码再分发。DaVinci Resolve 是 Blackmagic Design 的产品。
 - 组件室中的组件归各作者所有，使用条件请查阅相应条目。LC Learning 的 11 套原创模板选集按 CC BY 4.0 提供，站内模板展厅另列 15 套，适用各自的许可。
 
