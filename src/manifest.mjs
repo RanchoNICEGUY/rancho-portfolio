@@ -1,3 +1,4 @@
+import { editions } from './editions.mjs'
 import { widgetList } from './widget-list.mjs'
 import { marks, images, archive, assets, prefix } from './profile.mjs'
 export const packages=new Map([
@@ -9,6 +10,9 @@ export const packages=new Map([
 export const expected=new Set([
   ...widgetList.map(([id])=>'widgets/'+id+'.webp'),
   'work/rancho-projects.png','work/awesome-vibe-coding.png',
+  'folio.js',
+  ...Object.values(editions).flat().map(([key])=>'previews/'+key+'.webp'),
+  ...['anki','exam','calc','converter','widgets','vocabulary','templates','cue-between','opaque-frame','quota-calculator','flashcards','rancho-projects','awesome-vibe-coding','clock','atlas','anki-addon','jap-ppt-image','tai-reports','rancho-portfolio','baidu-upload-watch'].map(id=>'prints/'+id+'.webp'),
   'letters.js','playback.js',...['anki','ankien','opaque','cue','jap','exam','widgets'].map(n=>'reels/'+n+'.webp'),
   'plates/fold.webp','plates/tide.webp','logos/resolve.png',
   'site.css','story.css','story.js','stage.js','details.css','app.js','demos.js',

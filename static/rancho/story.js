@@ -1,3 +1,4 @@
+import { projectIndex, proofLinks, invitation } from './folio.js'
 const all=s=>[...document.querySelectorAll(s)],query=s=>document.querySelector(s)
 // 站点与旧站原件同源时才在本页展开。本机预览与其他托管环境保留普通原件链接。
 // 点击前不会请求证书，不在静态包内另存图片、编号或缩略图。
@@ -168,7 +169,7 @@ function makeJourney(signal){
    for(const tip of all('.stylus'))tip.style.removeProperty('transform')
    stack.classList.remove('in-use')
    query('.journey').classList.remove('has-stack')
-   for(const [i,scene] of media.entries())moments[i].append(scene)
+   for(const [i,scene] of media.entries()){scene.inert=false;moments[i].append(scene)}
  }
  function rebuild(){
    release()
@@ -180,11 +181,7 @@ function makeJourney(signal){
      stack.append(...media)
    }
    scope=gsap.context(()=>{
-     connector()
-     const path=query('.lifeline')
-     const ruler=gsap.timeline({scrollTrigger:{trigger:path,start:'top 54%',end:'bottom 54%',scrub:.15}})
-     ruler.fromTo('.lifeline-ink',{scaleY:0},{scaleY:1,ease:'none'},0)
-       .fromTo('.lifeline i',{top:'0%'},{top:'100%',ease:'none'},0)
+     const disconnect=connector()
      moments.forEach((moment,i)=>{
        const scene=media[i]
        const copy=moment.querySelector('.moment-copy')
@@ -195,6 +192,13 @@ function makeJourney(signal){
        },defaults:{ease:'power2.inOut'}})
        const speed=large?1:.85
        if(large){
+         // Keep links in the clipped layers out of the tab sequence.
+         scene.inert=true
+         tween.eventCallback('onUpdate',()=>{
+           const progress=tween.progress()
+           const inert=progress<.16||progress>.84
+           if(scene.inert!==inert)scene.inert=inert
+         })
          // Each image occupies the space vacated by the previous one. No scroll interception.
          tween.fromTo(scene,{yPercent:32,rotationX:8,scale:.83,autoAlpha:0,clipPath:'inset(96% -15% -10% -15%)'},
            {yPercent:0,rotationX:0,scale:1,autoAlpha:1,clipPath:'inset(-12% -15% -10% -15%)',duration:.29},.025)
@@ -242,6 +246,7 @@ function makeJourney(signal){
        gsap.fromTo(row.querySelector('h3'),{xPercent:large?8:6},{xPercent:0,ease:'power3.out',
          scrollTrigger:{trigger:row,start:'top 103%',end:'top 72%',scrub:.15}})
      }
+     return disconnect
    })
  }
  const rotate=gsap.quickTo(stack,'rotationY',{duration:.8,ease:'power3.out'})
@@ -273,227 +278,156 @@ function galleryOfCards(signal,selected=0){
  select(selected)
  return ()=>selected
 }
-function widgetLab(signal,initial){
- const area=query('#widget-lab'),frame=query('.lab-frame')
- const sets=all('[data-set]'),shelves=all('[data-shelf]'),items=all('[data-widget]')
- const tip=query('.lab-print small')
- const counter=query('.lab-id'),copy=query('[data-lab-copy]'),feedback=query('.copy-state')
- let current,animation,timer,ready=false
- const pick=el=>el.querySelector('button')
- const shelf=el=>el.closest('[data-shelf]').dataset.shelf
- const original=el=>el.querySelector('a')
- const name=el=>el.querySelector('button span').textContent
- const move=step=>select(items[(items.indexOf(current)+items.length+step)%items.length],step)
- function select(item,dir=1){
-   if(!item||item===current)return
-   const turn=current&&shelf(current)!==shelf(item)
-   current=item
-   clearTimeout(timer)
-   feedback.textContent=''
-   for(const tab of sets)tab.setAttribute('aria-pressed',String(tab.dataset.set===shelf(item)))
-   for(const list of shelves)list.hidden=list.dataset.shelf!==shelf(item)
-   for(const node of items)pick(node).setAttribute('aria-pressed',String(node===item))
-   counter.textContent=item.querySelector('samp').textContent+' / '+items.length+' · '+name(item)
-   tip.textContent=item.dataset.widget==='progress-life-weeks'?tip.dataset.setup:tip.dataset.default
-   const print=document.createElement('img')
-   print.width=640;print.height=480
-   print.alt=name(item)
-   print.decoding='async'
-   print.fetchPriority='low'
-   print.loading=ready?'eager':'lazy'
-   print.src=pick(item).dataset.shot
-   const link=document.createElement('a')
-   link.href=original(item).href
-   link.target='_blank'
-   link.rel='noopener noreferrer'
-   link.setAttribute('aria-label',original(item).getAttribute('aria-label'))
-   link.append(print)
-   const commit=()=>{
-     if(signal.aborted||current!==item)return
-     animation?.cancel()
-     frame.replaceChildren(link)
-     if(ready&&!isQuiet())animation=link.animate([
-       {transform:`translateX(${dir<0?-12:12}px)`,opacity:.62},
-       {transform:'translateX(0)',opacity:1}
-     ],{duration:230,easing:'cubic-bezier(.2,.7,.2,1)'})
-   }
-   if(!ready)commit()
-   else{
-     // Never pair a new name with a clickable, stale print.
-     frame.replaceChildren()
-     print.decode().then(commit,()=>{
-       if(signal.aborted||current!==item)return
-       link.textContent=original(item).getAttribute('aria-label')
-       commit()
-     })
-   }
-   if(turn&&ready)window.ScrollTrigger?.refresh()
+function widgetLab(signal,reading=false){
+ const area=query('#widget-lab'),sky=query('.widget-sky'),study=query('#learning'),title=query('#learn-title')
+ const source=query('.widget-source'),dot=query('.widget-dot'),type=query('.widget-type')
+ const cloud=query('.widget-cloud'),items=all('#widget-lab [data-widget]')
+ const boxes=[]
+ const pen=type.getContext('2d'),forced=matchMedia('(forced-colors: active)')
+ const unit=x=>clamp(0,1,x)
+ const ease=x=>unit(x)**2*(3-2*unit(x))
+ const move=(x,y)=>'translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0)'
+ let live=false,near=true,frame,measure='',cells=[]
+ for(const item of items){
+   const [w,h]=item.dataset.crop.split(' ').map(Number)
+   const label=item.querySelector('small')
+   boxes.push({item,ratio:h/w,label})
+   item.firstElementChild.style.aspectRatio=w+'/'+h
+   item.querySelector('img').style.width=64000/w+'%'
  }
- for(const tab of sets)on(signal,tab,'click',()=>{
-   if(tab.getAttribute('aria-pressed')==='true')return
-   select(items.find(item=>shelf(item)===tab.dataset.set))
- })
- for(const item of items)on(signal,pick(item),'click',e=>{
-   select(item,items.indexOf(item)-items.indexOf(current))
-   // A deliberate tap near the end of a long list can put its picture above
-   // the viewport. Bring only the missing part back. Never follow passive scroll.
-   if(innerWidth<=720&&e.detail){
-     const rect=frame.getBoundingClientRect()
-     if(rect.top< -12)frame.scrollIntoView({behavior:isQuiet()?'instant':'smooth',block:'nearest'})
+ // The heading stays in normal flow. Its actual glyphs supply the ASCII mask.
+ function typeset(w,h){
+   const css=getComputedStyle(title),size=clamp(6,9,h/11)
+   type.width=w;type.height=h
+   pen.font=css.fontWeight+' '+css.fontSize+' '+css.fontFamily
+   pen.letterSpacing=css.letterSpacing
+   const text=title.textContent,metrics=pen.measureText(text)
+   pen.fillText(text,0,(h+metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2,w)
+   const mask=pen.getImageData(0,0,w,h).data
+   cells=[]
+   for(let y=size*.4;y<h;y+=size*.84)for(let x=size*.3;x<w;x+=size*.57){
+     if(mask[4*(Math.floor(y)*w+Math.floor(x))+3]>60)cells.push([x,y])
    }
- })
- for(const [control,step]of [['[data-lab-prev]',-1],['[data-lab-next]',1]])on(signal,query(control),'click',()=>move(step))
- on(signal,area,'keydown',e=>{
-   if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['ArrowLeft','ArrowRight'].includes(e.key))return
-   if(!e.target.matches('[data-widget] button, .lab-control button, [data-set]'))return
-   e.preventDefault()
-   const step=e.key==='ArrowLeft'?-1:1
-   if(e.target.matches('[data-set]')){
-     const index=sets.indexOf(e.target)
-     const tab=sets[(index+step+sets.length)%sets.length]
-     tab.focus();tab.click()
-     return
-   }
-   move(step)
-   if(e.target.closest('[data-widget]'))pick(current).focus()
- })
- on(signal,copy,'click',async()=>{
-   const item=current
-   const url=original(item).href
-   try{
-     await navigator.clipboard.writeText(url)
-     if(signal.aborted||item!==current)return
-     feedback.textContent=copy.dataset.copied
-   }catch{
-     if(signal.aborted||item!==current)return
-     const bare=document.createElement('code')
-     bare.textContent=url
-     feedback.replaceChildren(copy.dataset.error+' ',bare)
-   }
-   clearTimeout(timer)
-   timer=setTimeout(()=>{feedback.textContent=''},feedback.childElementCount?18000:2400)
- })
- on(signal,window,'portfolio-motion',()=>{if(isQuiet())animation?.cancel()})
- on(signal,signal,'abort',()=>{clearTimeout(timer);animation?.cancel()})
- select(items.find(item=>item.dataset.widget===initial)||items.find(item=>pick(item).getAttribute('aria-pressed')==='true')||items[0])
- ready=true
- return ()=>current.dataset.widget
-}
-
-function projectIndex(signal,initial='all'){
- const region=query('#catalog')
- const groups=all('[data-filter]')
- const rows=all('[data-record]')
- const tally=region.querySelector('.tally')
- const proof=region.querySelector('.proof-view')
- const image=proof.firstElementChild
- const label=proof.lastElementChild
- const heading=region.querySelector('sup')
- const code=region.querySelector('#more-work')
- const desktop=matchMedia('(min-width: 940px) and (min-height: 550px)')
- let filter=initial,current,animation
- function reveal(row){
-   if(!row||!desktop.matches||row===current)return
-   current?.classList.remove('reading')
-   current=row
-   row.classList.add('reading')
-   const art=row.querySelector('.entry-pic')
-   const heading=row.querySelector('h3').cloneNode(true)
-   heading.querySelectorAll('.sr-only,svg').forEach(node=>node.remove())
-   const title=heading.textContent.trim()
-   const note=row.dataset.caption||''
-   // A late response must never label another project or replace its preview.
-   const put=pic=>{
-     if(signal.aborted||current!==row)return
-     const was=image.firstElementChild
-     if(was===pic)return
-     image.replaceChildren(pic)
-     label.textContent=pic.tagName==='IMG'?title+'  /  '+note:note
-     animation?.cancel()
-     if(was&&pic.tagName==='IMG'&&!isQuiet())animation=pic.animate([
-       {transform:'translateY(12px) scale(.97)',opacity:.62},
-       {transform:'translateY(0) scale(1)',opacity:1}
-     ],{duration:265,easing:'cubic-bezier(.18,.73,.25,1)'})
-   }
-   const name=document.createElement('span')
-   name.textContent=title
-   if(!art){put(name);return}
-   const pic=art.cloneNode()
-   pic.removeAttribute('class')
-   pic.loading='eager'
-   if(pic.complete&&pic.naturalWidth){put(pic);return}
-   put(name)
-   // The title remains the final presentation if the original cannot decode.
-   pic.decode().then(()=>put(pic),()=>{})
+   const dpr=Math.min(2,devicePixelRatio||1)
+   type.width=(w+32)*dpr;type.height=(h+32)*dpr
+   type.style.width=w+32+'px';type.style.height=h+32+'px'
+   pen.scale(dpr,dpr)
+   pen.textAlign='center';pen.textBaseline='middle';pen.font='bold '+size+'px Menlo,monospace'
  }
- let ticking=0,viewing=false
- function scroll(){
-   ticking=0
-   if(!viewing||!desktop.matches||signal.aborted)return
-   const mid=innerHeight*.48
-   let best=null,dist=Infinity
-   for(const row of rows){
-     if(row.hidden)continue
-     const rect=row.getBoundingClientRect()
-     const distance=Math.abs(rect.top+rect.height/2-mid)
-     if(distance<dist){best=row;dist=distance}
+ function print(box,top,pass){
+   const w=Math.ceil(box.width),h=Math.ceil(box.height)
+   const solid=ease((pass-.46)/.54)
+   title.style.clipPath=pass>=1?'':'inset(-.08em '+(1-solid)*100+'% -.08em 0)'
+   type.style.visibility=pass>0&&pass<1?'visible':'hidden'
+   if(!pass||pass===1||!w||!h)return
+   if(measure!==w+'x'+h){typeset(w,h);measure=w+'x'+h}
+   type.style.transform=move(box.left-16,top-16)
+   pen.clearRect(0,0,w+32,h+32)
+   pen.fillStyle=getComputedStyle(root).getPropertyValue('--blue').trim()
+   const ink='#*%x@#+*',tick=Math.floor(pass*44)
+   for(let i=0;i<cells.length;i++){
+     const [x,y]=cells[i],seed=unit((pass*1.64-x/w)/.35)
+     if(!seed||x<solid*w)continue
+     const spread=(1-seed)**2
+     pen.fillText(ink[(i*13+tick)%8],16+x+spread*14,16+y+spread*(h/2-y+Math.sin(i*7)*12))
    }
-   reveal(best)
  }
- const tick=()=>{if(!ticking&&desktop.matches&&viewing)ticking=requestAnimationFrame(scroll)}
- function select(key){
-   filter=key
-   let count=0
-   for(const row of rows){
-     const show=key==='all'||row.dataset.group===key||(key==='demo'&&row.querySelector('.work-row'))
-     row.hidden=!show
-     if(show)count++
+ function draw(){
+   frame=0
+   if(!live||!near)return
+   const {top,width:w,height:h}=sky.getBoundingClientRect()
+   const left=(study.getBoundingClientRect().top-top)/h
+   const box=title.getBoundingClientRect()
+   const grow=unit((4.35-left)/2.47),gather=ease((1.88-left)/.84)
+   const fly=ease((1.08-left)/.56),pass=unit((.52-left)/.48)
+   const count=5+grow*(items.length-5),scale=(5/count)**.43
+   const tile=Math.min(w*.42,h*.35,Math.sqrt(w*h)*.234)
+   const cx=w*.5,cy=h*.46
+   const rx=w*.48-tile*scale*.48,ry=h*.429-tile*scale*.38
+   sky.style.setProperty('--tile',tile+'px')
+   cloud.style.setProperty('--label',Math.min(2.10,1/scale))
+   cloud.style.setProperty('--caption',1-ease(gather/.24))
+   cloud.style.setProperty('--size',1-ease(gather/.75))
+   cloud.style.setProperty('--seed',ease((gather-.49)/.21)*(1-ease((gather-.9)/.1)))
+   source.style.opacity=1-ease(gather/.42)
+   source.style.visibility=gather>.42?'hidden':''
+   // Relax neighboring captures before the spiral closes. Geometry depends on
+   // distance alone, so the same scroll position always gives the same layout.
+   const active=Math.min(items.length,Math.ceil(count))
+   for(const [i,b] of boxes.entries()){
+     const text=w<720?b.label.dataset.short:b.item.getAttribute('aria-label')
+     if(b.label.textContent!==text)b.label.textContent=text
+     const r=i?Math.sqrt((i+1)/(count+.5)):0
+     const angle=i*2.39996+(w<h?-.16:1.33)+grow*.38
+     b.size=scale*(i?1+.09*Math.sin(i*3.7):1.14)
+     b.entry=ease((count-i)/1.12)
+     b.x=cx+rx*r*Math.cos(angle);b.y=cy+ry*r*Math.sin(angle)
+     b.w=tile*b.size;b.h=b.w*b.ratio
+     b.item.hidden=i>count+5||gather===1
    }
-   code.hidden=!['code','all'].includes(key)
-   region.querySelector('.index-list').hidden=key==='code'
-   groups.forEach(g=>g.setAttribute('aria-pressed',String(g.dataset.filter===key)))
-   tally.textContent=count+tally.dataset.suffix
-   heading.textContent=count
-   current?.classList.remove('reading')
-   current=null
+   for(let pass=0;pass<5&&gather<1;pass++)for(let i=0;i<active;i++){
+     const a=boxes[i]
+     for(let j=i+1;j<active;j++){
+       const b=boxes[j],dx=a.x-b.x,dy=a.y-b.y
+       const d=(dx/((a.w+b.w)/2+12))**2+(dy/((a.h+b.h)/2+28))**2
+       if(d>1.52||!d)continue
+       const push=(1.23/Math.sqrt(d)-1)*.47
+       a.x+=dx*push*b.entry;a.y+=dy*push*b.entry
+       b.x-=dx*push;b.y-=dy*push
+     }
+     a.x=clamp(12+a.w/2,w-12-a.w/2,a.x)
+     a.y=clamp(h*.03+a.h/2,h*.90-a.h/2,a.y)
+   }
+   for(const [i,b] of boxes.entries()){
+     const {item,entry,size}=b
+     if(item.hidden)continue
+     const a=gather*(1.5+i*.022),u=b.x-cx,v=b.y-cy
+     const x=cx+(u*Math.cos(a)-v*Math.sin(a)*w/h)*(1-gather)
+     const y=cy+(v*Math.cos(a)+u*Math.sin(a)*h/w)*(1-gather)
+     item.style.transform=move(x,y)+' translate(-50%,-50%) rotate('+(2.6*Math.sin(i*17+grow*4))+'deg) scale('+size*(.68+.32*entry)+')'
+     item.style.opacity=entry
+     item.style.pointerEvents=entry>.55&&gather<.18?'':'none'
+   }
+   // The point lands on the actual line, even when fonts or viewport change.
+   const line=box.top-top,trail=unit(pass/.82),arc=Math.sin(Math.PI*fly)
+   const x=cx+(box.left-12-cx)*fly+arc*.065*w+trail*(box.width+24)
+   const y=cy+(line+box.height/2-cy)*fly-arc*.175*h-Math.sin(trail*Math.PI)*9
+   const size=ease((gather-.72)/.26)*(1-ease((pass-.78)/.22))
+   dot.style.transform=move(x-8,y-8)+' scale('+size+')'
+   print(box,line,pass)
+ }
+ function tick(){if(live&&near&&!frame)frame=requestAnimationFrame(draw)}
+ function sync(){
+   live=Boolean(pen&&!reading&&!isQuiet()&&!forced.matches&&CSS.supports('height:100svh'))
+   area.classList.toggle('is-swarm',live)
+   if(live){draw();tick();return}
+   title.style.clipPath=''
+   source.removeAttribute('style')
+   for(const {item,label} of boxes){
+     item.hidden=false;item.removeAttribute('style');label.textContent=item.getAttribute('aria-label')
+   }
+ }
+ // The first Tab enters the ordinary list, in source order, with a skip link.
+ on(signal,area,'focusin',e=>{
+   if(!live||!e.target.matches('a:focus-visible'))return
+   reading=true;sync()
+   e.target.scrollIntoView({block:'nearest',behavior:'instant'})
+ })
+ const watch=new IntersectionObserver(([entry])=>{
+   near=entry.isIntersecting
+   area.classList.toggle('near',near)
    tick()
-   if(viewing)window.ScrollTrigger?.refresh()
- }
- function showAnchor(hash){
-   if(!/^#[a-z0-9-]+$/.test(hash))return false
-   const name=hash.slice(1)
-   const target=document.getElementById(name.startsWith('project-')?'index-'+name.slice(8):name)
-   if(target&&region.contains(target)&&target.closest('[hidden]')){
-     select('all')
-     return true
-   }
-   return false
- }
- on(signal,document,'click',e=>{
-   const a=e.target.closest('a[href^="#"]')
-   if(a&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.ctrlKey)showAnchor(a.hash)
- })
- on(signal,window,'hashchange',()=>{
-   if(showAnchor(location.hash))document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'center'})
- })
- for(const g of groups)on(signal,g,'click',()=>select(g.dataset.filter))
- for(const row of rows){
-   on(signal,row,'pointerenter',e=>{if(e.pointerType==='mouse')reveal(row)})
-   on(signal,row,'focusin',()=>reveal(row))
- }
- const observer=new IntersectionObserver(([entry])=>{
-   viewing=entry.isIntersecting
-   if(viewing)tick()
- },{rootMargin:'160px'})
- observer.observe(region)
+ },{rootMargin:'25% 0px'})
+ watch.observe(area)
+ on(signal,window,'portfolio-motion',sync)
+ on(signal,forced,'change',sync)
  on(signal,window,'scroll',tick)
  on(signal,window,'resize',tick)
- on(signal,window,'portfolio-motion',()=>{if(isQuiet())animation?.cancel()})
- on(signal,signal,'abort',()=>{observer.disconnect();cancelAnimationFrame(ticking);animation?.cancel()})
- select(initial)
- showAnchor(location.hash)
- return ()=>filter
+ document.fonts.ready.then(()=>{measure='';if(!signal.aborted)tick()})
+ on(signal,signal,'abort',()=>{watch.disconnect();cancelAnimationFrame(frame)})
+ return ()=>reading
 }
+
 // Observe the text column. The desktop plates share one sticky container.
 function loadPrints(signal){
  const images=all('[data-plate]')
@@ -521,6 +455,8 @@ export function setupStory(signal,initial={}){
  let paused=initial.paused??false
  const enabled=Boolean(gsap&&ScrollTrigger)
  enableCertificates(signal)
+ proofLinks(signal,document.querySelector('main'))
+ invitation(signal)
  const register=projectIndex(signal,initial.filter)
  const widget=widgetLab(signal,initial.widget)
  const study=galleryOfCards(signal,initial.study)
@@ -565,69 +501,275 @@ export function setupStory(signal,initial={}){
  return {state:()=>({paused,role:identity?.state(),study:study(),artwork:artwork(),filter:register(),widget:widget()}),refresh}
 }
 
-// Continue the orbital line through the empty margin, away from the reading column.
+// The curved lead-in and the straight rail share one scroll distance and tip.
 function connector(){
- const intro=query('.intro'),svg=query('.thread'),stroke=svg.querySelector('path')
+ const svg=query('.thread'),stroke=svg.querySelector('path'),jump=query('.story-jump span')
+ const rail=query('.lifeline'),ink=rail.querySelector('.lifeline-ink'),dot=rail.querySelector('i')
+ let start,join,finish,ex,ey,length,run,height
  function fit(){
-   const top=intro.getBoundingClientRect().top
-   const jump=query('.story-jump span').getBoundingClientRect()
-   const end=query('.lifeline').getBoundingClientRect(),width=innerWidth
-   const ex=end.left+1,ey=end.top-top
-   const sx=jump.left+jump.width/2,sy=jump.bottom-top
-   const route=`M${sx} ${sy} C${sx} ${sy+64} ${ex} ${ey-88} ${ex} ${ey}`
-   svg.setAttribute('viewBox','0 0 '+width+' '+Math.ceil(ey))
+   const box=jump.getBoundingClientRect(),line=rail.getBoundingClientRect()
+   const bounds=svg.getBoundingClientRect()
+   const sx=box.left+box.width/2-bounds.left,sy=box.bottom-bounds.top
+   ex=line.left+line.width/2-bounds.left
+   ey=line.top-bounds.top
+   height=line.height
+   const bend=(ey-sy)*.45
+   svg.setAttribute('viewBox','0 0 '+bounds.width+' '+Math.ceil(ey))
    svg.style.height=Math.ceil(ey)+'px'
-   stroke.setAttribute('d',route)
+   stroke.setAttribute('d',`M${sx} ${sy} C${sx} ${sy+bend} ${ex} ${ey-bend} ${ex} ${ey}`)
+   length=stroke.getTotalLength()
+   start=Math.max(0,scrollY+box.bottom-innerHeight+12)
+   join=Math.max(start+1,scrollY+line.top-innerHeight*.54)
+   run=join-start
+   finish=join+height
+ }
+ function draw(travel){
+   const t=clamp(0,1,travel/run)
+   // Ease the long mobile lead-in to match the speed of the rail at both ends.
+   const u=t+clamp(0,1.35,run/length-1)*t*(1-t)*(1-2*t)
+   const distance=u*length
+   const down=Math.max(0,travel-run)
+   const point=t<1?stroke.getPointAtLength(distance):null
+   const x=point?point.x-ex:0,y=point?point.y-ey:down
+   const size=clamp(0,1,distance/28)*(.48+.52*u)
+   // Write normalised SVG units directly. Tweening 1px → 0px rounds to two frames.
+   stroke.style.strokeDashoffset=String(1-u)
+   ink.style.transform=`scaleY(${down/height})`
+   dot.style.transform=`translate(${x}px,${y}px) scale(${size})`
+ }
+ // Spread each scroll delta over a few frames, including the first wheel gesture
+ // during ScrollTrigger startup. Overlapping deltas add without restarting a tween.
+ const pending=[]
+ const position=()=>clamp(0,finish-start,scrollY-start)
+ let frame=0,target
+ function follow(now){
+   frame=0
+   let travel=target
+   for(let i=pending.length-1;i>=0;i--){
+     const {time,delta}=pending[i],t=clamp(0,1,(now-time)/210)
+     if(t===1){pending.splice(0,i+1);break}
+     travel-=delta*(1-t*t*(3-2*t))
+   }
+   draw(clamp(0,finish-start,travel))
+   if(pending.length)frame=requestAnimationFrame(follow)
+ }
+ function track(){
+   const next=position()
+   if(next===target)return
+   pending.push({time:performance.now(),delta:next-target})
+   target=next
+   if(!frame)frame=requestAnimationFrame(follow)
+ }
+ function refresh(){
+   fit()
+   track()
+   if(!frame)draw(target)
  }
  fit()
- window.gsap.fromTo(stroke,{strokeDashoffset:1},{strokeDashoffset:0,ease:'none',scrollTrigger:{
-   trigger:intro,start:0,end:()=>Math.max(50,scrollY+query('.lifeline').getBoundingClientRect().top-innerHeight*.54),
-   onRefreshInit:fit,scrub:.13
- }})
+ target=position()
+ draw(target)
+ window.addEventListener('scroll',track,{passive:true})
+ window.ScrollTrigger.addEventListener('refresh',refresh)
+ return ()=>{
+   cancelAnimationFrame(frame)
+   window.removeEventListener('scroll',track)
+   window.ScrollTrigger.removeEventListener('refresh',refresh)
+   ink.style.removeProperty('transform')
+   dot.style.removeProperty('transform')
+   stroke.style.removeProperty('stroke-dashoffset')
+ }
 }
 
 function detailLens(signal){
- const {gsap}=window
- const images=all('.editor-still,.study-views a')
- for(const item of images){
-   let zoom
-   const hide=()=>{
-     if(!zoom)return
-     const node=zoom
-     zoom=null
-     gsap.to(node,{opacity:0,duration:.14,overwrite:true,onComplete:()=>node.remove()})
-   }
-   on(signal,item,'pointermove',e=>{
-     if(e.pointerType!=='mouse'||isQuiet()||innerWidth<760)return
-     const origin=item.querySelector('img')
-     if(!origin.naturalWidth)return
-     const box=origin.getBoundingClientRect()
-     if(!zoom){
-       zoom=document.createElement('span')
-       zoom.className='loupe'
-       zoom.ariaHidden='true'
-       const clone=origin.cloneNode()
-       clone.alt=''
-       clone.loading='eager'
-       zoom.append(clone)
-       item.append(zoom)
-       gsap.fromTo(zoom,{opacity:0},{opacity:1,duration:.17})
-     }
-     const anchor=item.getBoundingClientRect()
-     zoom.style.left=(box.left-anchor.left)+'px'
-     zoom.style.top=(box.top-anchor.top)+'px'
-     zoom.style.width=box.width+'px'
-     zoom.style.height=box.height+'px'
-     const x=clamp(0,box.width,e.clientX-box.left)
-     const y=clamp(0,box.height,e.clientY-box.top)
-     const at=`${x}px ${y}px`
-     zoom.style.clipPath=`circle(${Math.min(115,box.width*.22)}px at ${at})`
-     zoom.firstChild.style.transformOrigin=at
-   })
-   on(signal,item,'pointerleave',hide)
-   on(signal,window,'portfolio-motion',hide)
-   on(signal,window,'scroll',()=>{if(zoom)hide()})
+ // A manual popover escapes the image crop and the dialog's scrolling box.
+ // The link underneath always owns the pointer, focus and original image.
+ const selector='a.editor-still,.study-views a,#viewer .capture-list a,a[data-cover]'
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ let item,source,lens,glass,copy,detail,original,map,frame=0,last=0,cx,cy,x,y
+ const observer=new MutationObserver(refresh)
+ function remove(){
+   cancelAnimationFrame(frame)
+   frame=last=0
+   lens?.remove()
+   if(detail)detail.onload=null
+   lens=source=copy=glass=detail=original=null
  }
+ function stop(){
+   observer.disconnect()
+   item=null
+   remove()
+ }
+ function refresh(){
+   if(item&&!frame)frame=requestAnimationFrame(draw)
+ }
+ function track(e){
+   const next=e.pointerType==='mouse'&&innerWidth>=760&&e.target.closest?.(selector)
+   if(!next){if(item)stop();return}
+   if(item!==next){
+     stop()
+     item=next
+     observer.observe(item,{attributes:true,attributeFilter:['class','hidden','data-cover','data-revealing','src','srcset'],childList:true,subtree:true})
+     const strip=item.closest('.capture-list')
+     if(strip)observer.observe(strip,{attributes:true,attributeFilter:['class'],childList:true})
+   }
+   x=e.clientX;y=e.clientY
+   refresh()
+ }
+ // Precompute the curved annulus once per size. The native image in the
+ // optical axis stays sharp. Only the rim passes through the displacement map.
+ function surface(r){
+   if(map?.r===r)return map
+   const n=2*r,pad=Math.ceil(.36*r),w=n+2*pad
+   const buffer=document.createElement('canvas')
+   buffer.width=buffer.height=w
+   const ctx=buffer.getContext('2d',{willReadFrequently:true})
+   if(!ctx)return
+   const pixels=ctx.createImageData(n,n)
+   const lookup=new Uint32Array(n*n*2)
+   let end=0
+   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+     const dx=i-r+.5,dy=j-r+.5,d=Math.sqrt(dx*dx+dy*dy)/r
+     if(d<.55||d>1.003)continue
+     const t=clamp(0,1,(d-.64)/.36)
+     const bend=t*t*(.12+.22*t*t*t)
+     const u=i+pad+Math.round(dx*bend)
+     const v=j+pad+Math.round(dy*bend)
+     lookup[end++]=j*n+i
+     lookup[end++]=v*w+u
+   }
+   map={r,n,w,ctx,pixels,end,lookup,out:new Uint32Array(pixels.data.buffer)}
+   return map
+ }
+ function refract(img,radius,left,top,width,height){
+   if(!glass)return
+   const r=Math.round(radius*clamp(1.25,1.85,devicePixelRatio))
+   const scale=r/radius
+   try{
+     const {n,w,ctx,pixels,end,lookup,out}=surface(r)
+     if(glass.canvas.width!==n)glass.canvas.width=glass.canvas.height=n
+     ctx.clearRect(0,0,w,w)
+     const pad=(w-n)/2
+     ctx.drawImage(img,pad+left*scale,pad+top*scale,width*scale,height*scale)
+     const input=new Uint32Array(ctx.getImageData(0,0,w,w).data.buffer)
+     for(let i=0;i<end;i+=2)out[lookup[i]]=input[lookup[i+1]]
+     glass.putImageData(pixels,0,0)
+     lens.classList.add('refracted')
+   }catch{
+     // Browsers that disallow canvas readback retain native image zoom.
+     lens.classList.remove('refracted')
+     glass.canvas.remove()
+     glass=null
+     map=null
+   }
+ }
+ // Only these three thumbnails have verified larger equivalents in the
+ // local release. Preserve both the user's original link and cache token.
+ function sharper(img){
+   if(original!==item.href||!item.matches('.study-views a')||img.naturalWidth!==800)return
+   const url=new URL(img.currentSrc||img.src)
+   if(url.origin!==location.origin)return
+   const name=url.pathname.match(/\/assets\/archive\/shot-(app-overview|card-choice|card-vocab)-800\.webp$/)?.[1]
+   if(!name)return
+   url.pathname=url.pathname.replace(/archive\/[^/]+$/,'work/anki-'+name.split('-')[1]+'.webp')
+   const full=new Image()
+   full.decoding='async'
+   full.fetchPriority='low'
+   full.onload=()=>{
+     full.onload=null
+     if(detail!==full||source!==img||!item?.isConnected||
+        full.naturalWidth<=img.naturalWidth||
+        Math.abs(full.naturalWidth/img.naturalWidth-full.naturalHeight/img.naturalHeight)>.008)return
+     full.dataset.ready='1'
+     refresh()
+   }
+   detail=full
+   full.alt=''
+   full.src=url.href
+ }
+ function mount(img){
+   source=img
+   lens=document.createElement('span')
+   lens.className='loupe optical'
+   lens.setAttribute('aria-hidden','true')
+   const axis=document.createElement('span')
+   axis.className='optical-axis'
+   copy=new Image()
+   copy.alt=''
+   copy.src=original=img.currentSrc||img.src
+   sharper(img)
+   axis.append(copy)
+   const rim=document.createElement('canvas')
+   glass=rim.getContext('2d')
+   lens.append(rim,axis)
+   if(lens.showPopover)lens.popover='manual'
+   const parent=item.closest('dialog[open]')||document.body
+   parent.append(lens)
+   if(lens.showPopover){
+     try{lens.showPopover()}catch{lens.removeAttribute('popover')}
+   }
+   if(!isQuiet())lens.animate([{opacity:0},{opacity:1}],{duration:145,easing:'ease-out'})
+ }
+ function draw(now){
+   frame=0
+   if(!item||!item.isConnected||item.closest('[hidden]')||document.hidden||
+      !item.contains(document.elementFromPoint(x,y))||innerWidth<760||
+      (isQuiet()&&!reduce.matches)){stop();return}
+   let img=item.querySelector('img')
+   if(img&&img.src!==item.href)img=[...item.querySelectorAll('img')].find(i=>i.src===item.href)||img
+   if(!img?.naturalWidth||!img.complete||item.closest('.capture-list.detail')||item.matches('[data-cover]:not(.revealed),[data-revealing],.revealing')||item.querySelector('canvas.recorded')){
+     remove()
+     return
+   }
+   if(source&&(source!==img||original!==(img.currentSrc||img.src)))remove()
+   const b=img.getBoundingClientRect()
+   if(!b.width||!b.height){remove();return}
+   const fit=getComputedStyle(img).objectFit
+   const ratio=Math.min(b.width/img.naturalWidth,b.height/img.naturalHeight)
+   const w=fit==='contain'?img.naturalWidth*ratio:b.width
+   const h=fit==='contain'?img.naturalHeight*ratio:b.height
+   const left=b.left+(b.width-w)/2,top=b.top+(b.height-h)/2
+   // If the aspect ratios differ, keep hovering in the matte continuous.
+   const sx=clamp(left,left+w,x),sy=clamp(top,top+h,y)
+   const view=window.visualViewport
+   const vw=view?.width||root.clientWidth,vh=view?.height||root.clientHeight
+   const vx=view?.offsetLeft||0,vy=view?.offsetTop||0
+   const radius=Math.floor(Math.min(117,w*.215,h*.37,vh*.28,vw*.26))
+   if(radius<42){remove();return}
+   const edge=radius+12
+   const tx=clamp(vx+edge,vx+vw-edge,clamp(left+radius*.46,left+w-radius*.46,x))
+   const ty=clamp(vy+edge,vy+vh-edge,clamp(top+radius*.46,top+h-radius*.46,y))
+   const lag=!last||isQuiet()?0:Math.exp(-Math.max(4,now-last)/33)
+   cx=clamp(vx+edge,vx+vw-edge,tx+clamp(-16,16,((cx??tx)-tx)*lag))
+   cy=clamp(vy+edge,vy+vh-edge,ty+clamp(-16,16,((cy??ty)-ty)*lag))
+   last=now
+   if(!lens)mount(img)
+   if(detail&&detail!==copy&&detail.dataset.ready){copy.replaceWith(detail);copy=detail}
+   const zoom=!detail&&img.naturalWidth===800?clamp(1.75,2.08,800/w):2.08
+   const ax=radius-(sx-left)*zoom+clamp(-radius*.65,radius*.65,x-cx)
+   const ay=radius-(sy-top)*zoom+clamp(-radius*.65,radius*.65,y-cy)
+   lens.style.width=lens.style.height=2*radius+'px'
+   lens.style.transform=`translate3d(${cx-radius}px,${cy-radius}px,0)`
+   lens.style.setProperty('--sheen',(clamp(0,1,(x-left)/w)*40-20)+'deg')
+   copy.style.width=w*zoom+'px'
+   copy.style.height=h*zoom+'px'
+   copy.style.transform=`translate3d(${ax}px,${ay}px,0)`
+   refract(copy===detail?copy:img,radius,ax,ay,w*zoom,h*zoom)
+   if(Math.abs(tx-cx)+Math.abs(ty-cy)>.18||
+      img.getAnimations?.().some(a=>a.playState==='running'&&a.transitionProperty?.startsWith('transform')))refresh()
+ }
+ on(signal,document,'pointerover',track)
+ on(signal,document,'pointermove',track)
+ on(signal,document,'pointerout',e=>{if(item&&(!(e.relatedTarget instanceof Node)||!item.contains(e.relatedTarget)))stop()})
+ on(signal,document,'pointercancel',stop)
+ on(signal,document,'visibilitychange',stop)
+ on(signal,window,'blur',stop)
+ on(signal,window,'resize',refresh)
+ on(signal,window,'portfolio-motion',stop)
+ // Non-bubbling events from a scrolling dialog need capture listeners.
+ document.addEventListener('scroll',refresh,{capture:true,passive:true,signal})
+ document.addEventListener('close',stop,{capture:true,signal})
+ document.addEventListener('load',e=>{if(item?.contains(e.target))refresh()},{capture:true,signal})
+ on(signal,signal,'abort',()=>{stop();map=null})
  for(const row of all('.approach li,.socials a')){
    on(signal,row,'pointermove',e=>{
      if(e.pointerType!=='mouse'||isQuiet())return

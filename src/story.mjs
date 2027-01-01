@@ -1,3 +1,4 @@
+import { plateURL } from './marks.mjs'
 import { indexSize } from './library.mjs'
 import { specimen } from '../static/rancho/letters.js'
 import { base,github } from './content.mjs'
@@ -18,21 +19,14 @@ function orbit(){
   </span>`
 }
 function engravingPlate(t){
- const names=t(['Trefoil','Bloom','Shell'],['三叶结','五瓣花','螺旋贝'])
- return `<figure id="ascii" aria-label="${t('Interactive ASCII sculpture','可交互的 ASCII 字符雕塑')}">
+ return `<figure id="ascii" aria-label="${t('ASCII sculpture · Trefoil, bloom and shell','ASCII 字符雕塑 · 三叶结、五瓣花和螺旋贝')}">
    <div class="etch" aria-hidden="true">
      <pre>${specimen()}</pre>
      <canvas></canvas>
-     <i></i><i></i><i></i><i></i>
    </div>
-   <figcaption>
-     <span class="edition">ASCII <samp>01</samp><span aria-live="polite" data-label="${names.join('|')}">${names[0]}</span></span>
-     <button type="button" data-art-prev aria-label="${t('Previous sculpture','上一幅字符作品')}">${icon('left',18)}</button>
-     <button type="button" data-art-next aria-label="${t('Next sculpture','下一幅字符作品')}">${icon('right',18)}</button>
-     <button type="button" data-print aria-label="${t('Download the current frame as text','下载当前画面的字符原稿')}"><small>TXT</small>${icon('download',18)}</button>
-   </figcaption>
  </figure>`
 }
+
 export function introduction(content){
  const {t}=content
  const roles=t(['Web developer','Student','Teaching assistant','AI product builder','UI/UX designer','Video editor'],['前端开发者','学生','助教','AI 产品开发者','UI/UX 设计师','视频剪辑师'])
@@ -85,7 +79,10 @@ function plate(name){
  </div>`
 }
 function timelineMedia(t,n){
- const frame=(k,alt,cls)=>photo(k,alt,'study-image '+cls)
+ const frame=(k,alt,cls)=>{
+  const cover=k==='anki-overview'?'anki':k==='templates-qa'?'templates':k==='ap-local-answer'?'exam':'calc'
+  return `<a class="study-image ${cls}" href="${assets}/work/${k}.webp" data-cover="${plateURL(cover)}" target="_blank" rel="noopener noreferrer">${photo(k,alt)}</a>`
+ }
  const units=[
   plate('fold'),
   `<div class="study-images notes-planes">${frame('anki-overview',t('An earlier build of Anki Workshop','Anki 小工坊早期工作台'),'distance')}${frame('templates-qa',t('A spaced repetition question and answer','关于间隔重复的问答模板'),'near')}</div>`,
@@ -115,7 +112,7 @@ export function journey({t}){
     ${timelineMedia(t,i)}
    </article>`).join('')}
   </div>
-  <div class="milestone-picture" aria-hidden="true"></div>
+  <div class="milestone-picture"></div>
  </section>`
 }
 
@@ -145,7 +142,7 @@ export function background({t}){
  <section class="shell film" id="film" aria-labelledby="film-title">
    <div><h2 id="film-title">${t('Film <em>& motion</em>','剪辑与动效')}</h2>
     <p>${t('I built Cue Between to time the subtitles for my silent short.','用我做的「句间」，给无声短片《过岬》校准字幕。')}</p>
-    <a href="${assets}/work/cue-workspace.webp" target="_blank" rel="noopener noreferrer" class="editor-still">${photo('cue-workspace',t('Cue Between, with a shot from my silent short. Open full size.','句间工具里的无声短片《过岬》，打开实图。'))}</a>
+    <a href="${assets}/work/cue-workspace.webp" target="_blank" rel="noopener noreferrer" class="editor-still" data-cover="${plateURL('cue-between')}">${photo('cue-workspace',t('Cue Between, with a shot from my silent short. Open full size.','句间工具里的无声短片《过岬》，打开实图。'))}</a>
     <div class="film-cut">
      <div class="editor-control js"${footage('cue-between',t)}>${reelButton(t)}<span class="take sr-only"></span></div>
      <a class="text-link" href="#cue-between">${t('Cue Between','句间')} ${icon('down',18)}</a>
@@ -190,7 +187,7 @@ export function learning({t}){
  ]
  return `<section id="learning" class="learning shell" aria-labelledby="learn-title">
   <div class="section-top"><h2 id="learn-title">${t('Study tools','学习工具')}</h2>
-    ${link('https://ranchoniceguy.github.io/JAP_to_ppt/',t('Japanese slides','日语词汇课件'))}</div>
+    ${link('https://ranchoniceguy.github.io/JAP_to_ppt/',t('Japanese slides · Live version','日语词汇课件 · 线上原版'))}</div>
   <div class="workshop">
    <div class="workshop-copy">
     <h3>${logo('anki',40)}${t('Anki Workshop','Anki 小工坊')}</h3>
@@ -200,9 +197,9 @@ export function learning({t}){
    </div>
    <div class="workshop-images">
     <div class="study-tabs js">${tabs.map((tab,i)=>`<button type="button" data-tab="${i}" aria-pressed="${!i}">${tab}</button>`).join('')}</div>
-    <div class="study-views">${archive.map((k,i)=>`<a href="${assets}/archive/shot-${k}-800.webp" target="_blank" rel="noopener noreferrer">
+    <div class="study-views">${archive.map((k,i)=>`<a data-cover="${plateURL(['anki','exam','flashcards','vocabulary'][i])}" href="${assets}/archive/shot-${k}-800.webp" target="_blank" rel="noopener noreferrer">
      <img alt="${tabs[i]}" src="${assets}/archive/shot-${k}-800.webp" width="800" loading="lazy" decoding="async"></a>`).join('')}</div>
-    <small>${t('From the original product site','原产品页实图')}</small>
+    <small>${t('Tap or hover to see the screen','移入或轻触查看原图')}</small>
    </div>
   </div>
   <div class="deck-library">
@@ -222,8 +219,11 @@ export function contact({t}){
  const ks=link('https://www.kuaishou.com/official/material-lib',t('Kuaishou brand resources','快手品牌素材库'))
  return `<footer id="links" class="shell footer" aria-labelledby="contact-title">
   <div class="invitation">
+    <img class="closing-portrait" src="${assets}/person/rancho.webp" width="643" height="592" alt="" loading="lazy" decoding="async">
     <h2 id="contact-title">${t('Contact <em>me.</em>','联系我。')}</h2>
-    <p>${t('Have a website in mind? Message me on social media.','想一起做网站？欢迎在下面的平台私信我。')}</p>
+    <p class="contact-prompt"><span class="sr-only">${t('Message me about a website, a video, an international launch or an app.','网站、视频、出海或软件，欢迎私信我。')}</span>
+     <span aria-hidden="true"><span class="question">${t('Want to ','想一起')}<span class="medium">${t(['build a website','make a video','go global','build an app'],['做网站','做视频','做出海','做软件']).map((word,i)=>`<span class="${i?'':'present'}">${word}</span>`).join('')}</span>${t(' together?','？')}</span><span class="message">${t('Send me a message below.','欢迎在下面的平台私信我。')}</span></span>
+    </p>
     <button type="button" class="meeting" disabled aria-describedby="booking-note">${t('Book a Call','预约沟通')} ${icon('diagonal',32)}</button>
     <small id="booking-note">${t('Call booking is not open yet.','暂未开放预约')}</small>
   </div>
@@ -240,7 +240,7 @@ export function contact({t}){
    <details><summary>${t('Credits','标志与许可')}</summary>
    <p>${t(`${git} by Jason Long and ${html} by W3C are used unchanged under ${cc}. Git and its logo are marks of Software Freedom Conservancy, Inc. CSS logo by ${css}. Kuaishou mark from ${ks}. Other marks belong to their respective owners. No endorsement is implied.`,`${git}由 Jason Long 设计，${html}由 W3C 提供，均按 ${cc} 原样使用。Git 名称与标志归 Software Freedom Conservancy, Inc. 所有。CSS 标志来自 ${css}，快手标志来自${ks}。其他标志归各权利人所有，仅用于辨识技术及个人主页。`)}
     ${t('DaVinci Resolve app icon by Blackmagic Design, resized from','DaVinci Resolve 软件图标归 Blackmagic Design 所有，等比缩放自')} ${link('https://commons.wikimedia.org/wiki/File:DaVinci_Resolve_Studio.png','Wikimedia Commons')} · ${link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0')}.
-    ${t('The two prints in my story are AI-generated illustrations.','个人经历中的两幅装饰插画由 AI 生成。')}
+    ${t('The ASCII sculptures are drawn in real time. The editorial covers are AI illustrations. The screens behind them are actual product captures.','ASCII 字符雕塑实时绘制。经历插画及项目封面由 AI 生成，封面后的产品实图来自实际运行。')}
     <a href="${assets}/fonts/OFL.txt">Manrope · OFL</a> <a href="${assets}/fonts/instrument-OFL.txt">Instrument Serif · OFL</a> ${link('https://gsap.com/community/standard-license/','GSAP')}</p></details>
    <a class="top" href="#top">${t('Back to top','回到顶部')} ${icon('up',18)}</a></div>
  </footer>`

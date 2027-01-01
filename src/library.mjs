@@ -1,6 +1,8 @@
+import { editions, previewImage, editionLabel, launchLabel } from './editions.mjs'
+import { insignia, plateURL } from './marks.mjs'
 import { base,github } from './content.mjs'
 import { assets, sourceImages } from './profile.mjs'
-import { icon, logo, link, sourceProjects, escapeText } from './parts.mjs'
+import { icon, link, sourceProjects, escapeText } from './parts.mjs'
 
 const collection=github+'/anki-card-templates'
 const pages='https://ranchoniceguy.github.io/'
@@ -16,13 +18,13 @@ function entries(t,projects){
    atlas:['apps',t('Local research','本地研究'),t('308 institutions · 46 countries and regions','308 所院校 · 46 个国家和地区')],
    converter:['apps',t('macOS · local build','macOS · 本机候选'),t('Local build · sample files','本机候选版 · 示例文件')],
    widgets:['apps',live,t('Widget library','线上组件目录')],
-   vocabulary:['learn',live,t('JAP_to_ppt · sample words','JAP_to_ppt · 原站示例词')],
+   vocabulary:['learn',editionLabel(t),editionLabel(t)],
    templates:['learn',live,t('LC Learning · original layout','LC Learning · 原创模板')]
  }
  const demos=projects.map(({id,title,line,links})=>{
    const [group,status,label]=description[id]
    const original=links[0]?.[1]
-   const caption=id==='clock'?source:['exam','calc'].includes(id)?t('Release','发布页'):open
+   const caption=id==='vocabulary'?launchLabel(t):id==='clock'?source:['exam','calc'].includes(id)?t('Release','发布页'):open
    return {id,title,line,group,status,label,image:sourceImages[id]?.[0],demo:true,
      action:original?link(original,caption)+(id==='clock'?link(github+'/Nice-clock/blob/main/docs/clock-face.svg',t('Dials','表盘')):''):''}
  })
@@ -30,8 +32,8 @@ function entries(t,projects){
    ['cue-between','cue-workspace',t('Cue Between','句间'),t('Retime SRT and VTT subtitles','双锚点校准 SRT、VTT 字幕'),t('My silent short in Cue Between','无声短片《过岬》')],
    ['opaque-frame','opaque-workspace',t('Opaque Frame','遮页'),t('Redact a screenshot on device','本地遮挡截图隐私信息'),t('Sample ticket','示例票据')]
  ].map(([id,image,title,line,label])=>({
-   id,image,title,line,label,group:'media',status:live,href:pages+id+'/',
-   action:link(pages+id+'/docs/walkthrough.mp4',t('Film','短片'))+link(github+'/'+id,source)
+   id,image,title,line,label:editionLabel(t),group:'media',status:editionLabel(t),href:pages+id+'/',
+   action:link(pages+id+'/',launchLabel(t))+link(pages+id+'/docs/walkthrough.mp4',t('Film','短片'))+link(github+'/'+id,source)
  }))
  const tools=[
    {id:'quota-calculator',image:t('quota-en','quota'),title:t('Quota Runway Calculator','额度续航计算器'),
@@ -78,24 +80,26 @@ export function catalog(content){
  return `<section id="catalog" class="shell catalog" aria-labelledby="catalog-title">
    <div class="section-top">
     <h2 id="catalog-title">${t('Project <em>index</em>','项目全览')}<sup>${total}</sup></h2>
-    <a href="#widget-lab" class="text-link">${t('39 widgets','39 个组件实验')} ${icon('down',18)}</a>
+    <a href="#widget-lab" class="text-link">${t('39 widgets','39 个组件')} ${icon('down',18)}</a>
    </div>
    <div class="refine js" role="group" aria-label="${t('Filter projects','筛选项目')}">
     ${labels.map(([key,name])=>`<button data-filter="${key}" type="button" aria-pressed="${key==='all'}">${name}</button>`).join('')}
     <output class="tally sr-only" aria-live="polite" data-suffix="${t(' entries',' 项')}">${total}${t(' entries',' 项')}</output>
    </div>
    <div class="directory">
-    <figure class="proof-view js" aria-hidden="true"><div></div><figcaption></figcaption></figure>
+    <figure class="proof-view js" aria-label="${t('Project preview','作品预览')}">
+      <button type="button" class="proof-frame" aria-label="${t('Project preview','作品预览')}" aria-pressed="false" disabled><span class="proof-surface"></span></button>
+      <figcaption><span class="proof-name"></span><span class="proof-note"></span><a class="proof-original" href="${assets}/work/anki-overview.webp" target="_blank" rel="noopener noreferrer" hidden>${t('Full size','原图')} ${icon('diagonal',15)}</a></figcaption>
+    </figure>
     <div class="records">
     <ol class="index-list">
-    ${byId.map(({id,mark,title,line,group,status,image,label,demo,href,action},i)=>`<li class="entry" data-record="${id}" data-group="${group}" id="${demo?'index-':''}${id}" data-caption="${escapeText(label)}">
-      <div class="entry-icon"><span>${String(i+1).padStart(2,'0')}</span>${logo(mark||id,29)}</div>
+    ${byId.map(({id,title,line,group,status,image,label,demo,href,action})=>`<li class="entry" data-record="${id}" data-group="${group}" id="${demo?'index-':''}${id}" data-cover="${plateURL(id)}"${image?` data-shot="${editions[id]?previewImage(image):assets+'/work/'+image+'.webp'}"`:''}${editions[id]?` data-preview="${id}"`:''} data-caption="${escapeText(label)}">
+      ${insignia(id)}
       <div class="entry-info">
        ${heading(id,title,demo,href,t)}
        <p>${line}</p>
       </div>
       <div class="entry-go"><span>${status}</span>${action}</div>
-      ${image?`<img class="entry-pic" alt="" loading="lazy" decoding="async" fetchpriority="low" src="${assets}/work/${image}.webp">`:''}
     </li>`).join('')}</ol>
     ${sourceProjects(content)}
     </div>

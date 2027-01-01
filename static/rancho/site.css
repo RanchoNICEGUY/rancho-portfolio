@@ -142,27 +142,11 @@ button[aria-pressed=false] .icon-sun,button[aria-pressed=true] .icon-moon,
 html:not(.ready) .role,.motion-off .role,html:not(.ready) .identity-divider,.motion-off .identity-divider{display:none}
 html:not(.ready) .identity-line,.motion-off .identity-line{flex-wrap:wrap;row-gap:3px}
 html:not(.ready) .identity-change,.motion-off .identity-change{width:100%;order:3;font-size:clamp(14px,.61em,19px);letter-spacing:-.01em}
-#ascii{position:relative;padding-bottom:12px;min-width:0}
+#ascii{position:relative;min-width:0}
 .etch{width:100%;height:clamp(315px,min(44vw,60svh),756px);container-type:size;position:relative;touch-action:pan-y pinch-zoom;isolation:isolate}
-.etch>i{position:absolute;width:13px;height:13px;color:var(--quiet);opacity:.72}
-.etch>i::before,.etch>i::after{content:"";position:absolute;inset:6px 0;background:currentColor}
-.etch>i::after{transform:rotate(90deg)}
-.etch>i:nth-of-type(odd){left:0}.etch>i:nth-of-type(even){right:0}
-.etch>i:nth-of-type(-n+2){top:0}.etch>i:nth-of-type(n+3){bottom:0}
 .etch canvas{position:absolute;inset:0;width:100%;height:100%}
 .etch pre{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;font:bold min(1.48cqw,1.85cqh)/.95 Menlo,Consolas,monospace;color:var(--blue);user-select:none}
-.impressed pre,#ascii:not(.impressed) button{display:none}
-#ascii figcaption,#ascii .edition,#ascii button{display:flex;align-items:center}
-#ascii figcaption{font-size:14px;margin-top:14px;min-height:44px;font-weight:600}
-#ascii .edition{gap:10px;margin-right:auto}
-#ascii samp,#ascii small{font:500 13px Menlo,Consolas,monospace}
-#ascii samp{color:var(--blue)}
-#ascii button{min-width:44px;height:44px;justify-content:center;gap:7px}
-#ascii button:hover{color:var(--blue)}
-#ascii [data-print]{margin-left:8px}
-#ascii [data-print]::before{content:"";height:16px;border-left:1px solid var(--rule);margin-right:15px}
-#ascii [data-print] svg{transition:transform .28s var(--ease)}
-#ascii [data-print]:hover svg{transform:translateY(3px)}
+.impressed pre{display:none}
 @media(max-width:1070px){
  .site-head{gap:16px;flex-wrap:wrap}
  .ready .menu-btn{display:flex}
@@ -198,9 +182,7 @@ html:not(.ready) .identity-change,.motion-off .identity-change{width:100%;order:
  .story-jump>span{width:40px;height:40px}
  .lead-links{margin-top:20px;gap:27px}
  .to-work{min-height:48px}
- #ascii{padding-bottom:0}
  .etch{height:clamp(232px,min(74vw,39svh),420px)}
- #ascii figcaption{margin-top:6px}
 }
 @media(max-width:515px) {
  .site-head .home img{display:none}
@@ -223,8 +205,6 @@ html:not(.ready) .identity-change,.motion-off .identity-change{width:100%;order:
  .lead-links{gap:14px}
  .to-work,.to-index{font-size:14px;white-space:nowrap;gap:7px}
  .to-work{padding-inline:12px}
- #ascii figcaption{font-size:13px}
- #ascii .edition{gap:5px}
 }
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}

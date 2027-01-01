@@ -67,6 +67,14 @@ async function run(lang,mobile,quiet){
    for(const [i,id] of ids.entries()){
      if(i)await click('[data-turn="1"]')
      await p.locator('#work[data-selected="'+id+'"]').waitFor()
+     if(!quiet&&!mobile){
+       if(!i){
+         await wait(1750)
+         assert.equal(row.requests.length,0)
+         await p.locator('.projection[data-picture="cover"]').waitFor()
+       }
+       await p.locator('.inspect').hover()
+     }
      if(quiet){
        await wait(i?350:1200)
        assert.equal(await p.locator(main).getAttribute('data-state'),'ready')
@@ -129,7 +137,7 @@ async function run(lang,mobile,quiet){
    await state(play,'paused')
    await capture('widget')
    await click('#viewer .view-steps button:nth-child(2)')
-   await p.locator('#viewer .capture-list a[href*="widgets-local"] img').waitFor()
+   await p.locator('#viewer .capture-list a[href*="widgets-local"] > img').waitFor()
    await click('#viewer .magnify')
    assert.equal(await p.locator('#viewer .magnify').getAttribute('aria-pressed'),'true')
    await click('#viewer [data-close]')

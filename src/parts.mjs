@@ -1,3 +1,4 @@
+import { insignia, plateURL } from './marks.mjs'
 import { github, base } from './content.mjs'
 import { portraitImage, assets, languagePath, images, brand, sourceImages } from './profile.mjs'
 const paths = {
@@ -29,8 +30,8 @@ export function ghLink() {
 export function sourceProjects({t}){
   function catalog(id,title,description,download){
     const repo=github+'/'+id
-    return `<li id="${id}" data-record="${id}" data-group="code" data-caption="${t('Public directory preview','公开目录预览')}">
-      <img class="entry-pic" alt="" src="${assets}/work/${id}.png" loading="lazy" decoding="async" fetchpriority="low">
+    return `<li id="${id}" data-record="${id}" data-group="code" data-cover="${plateURL(id)}" data-shot="${assets}/work/${id}.png" data-caption="${t('Public directory preview','公开目录预览')}">
+      ${insignia(id)}
       <h3>${link(repo,title+'<span class="sr-only">'+t(' on GitHub',' 的 GitHub 源码')+'</span>')}</h3>
       <p>${description}</p>
       <a class="archive" href="${repo}/archive/refs/heads/main.zip" target="_blank" rel="noopener noreferrer">${icon('download',17)}${download}</a>
@@ -48,11 +49,13 @@ export function sourceProjects({t}){
        t('185 repositories in 13 categories. I tested specific features in 10 projects and checked the docs for 171. The other 4 are for reference pending license review.',
          '13 类、185 个仓库。10 项局部实测，171 项核对了上游说明，4 项许可待核，仅供查阅。'),
        t('Download resource guide (ZIP)','下载资源目录（ZIP）'))}
-     <li id="rancho-portfolio" data-record="rancho-portfolio" data-group="code">
+     <li id="rancho-portfolio" data-record="rancho-portfolio" data-group="code" data-cover="${plateURL('rancho-portfolio')}">
+      ${insignia('rancho-portfolio')}
       <h3>${link(github+'/rancho-portfolio',t('Rancho Portfolio','个人作品站'))}</h3>
       <p>${t('Source for this site’s ASCII sculptures, curved gallery and nine demos.','本站的 ASCII 雕塑、弧面展厅与九个交互示例。')}</p>
      </li>
-     <li id="baidu-upload-watch" data-record="baidu-upload-watch" data-group="code">
+     <li id="baidu-upload-watch" data-record="baidu-upload-watch" data-group="code" data-cover="${plateURL('baidu-upload-watch')}">
+      ${insignia('baidu-upload-watch')}
       <h3>${link(github+'/baidu-upload-watch',t('Baidu Netdisk upload monitor','百度网盘上传值守'))}</h3>
       <p>${t('The Mac script only watches uploads by default and never shuts down your Mac. Enable <code>--retry</code> to allow up to 3 retry attempts per run. Resume paused uploads manually.','Mac 脚本默认只观察上传，不会关机。只有启用 <code>--retry</code> 才会重试，每次运行最多尝试 3 次。暂停的上传需手动继续。')}</p>
      </li>
@@ -70,7 +73,7 @@ export function language(t){
  return `<a class="locale" href="${languagePath(t('zh','en'))}" lang="${t('zh-CN','en')}" hreflang="${t('zh-CN','en')}" data-switch>${t('中文','English')}</a>`
 }
 export function header({t}){
- const nav=[['about',t('My story','我的经历')],['work',t('Selected work','作品精选')],['catalog',t('All projects','全部项目')],['widget-lab',t('Widgets','组件实验')],['learning',t('Study tools','学习工具')]]
+ const nav=[['about',t('My story','我的经历')],['work',t('Selected work','作品精选')],['catalog',t('All projects','全部项目')],['widget-lab',t('Widgets','组件')],['learning',t('Study tools','学习工具')]]
  return `<a class="skip" href="#main">${t('Skip to content','跳至正文')}</a>
  <header id="top" class="shell site-head">
    <a class="home" href="#top" aria-label="${t('Rancho Hu, home','胡启岩，回到顶部')}">${portrait('mini-face')}<span>${t('Rancho Hu','兰彻同学')}</span></a>
@@ -92,9 +95,9 @@ export const demoLink=(id,label,cls='try')=>`<a class="${cls}" href="#project-${
 export function footage(id,t){
  const match=[t('ankien','anki'),t('Match three pairs in the public template','公开模板中完成三组配对')]
  const clip={
-   'opaque-frame':['opaque',t('Mask a field, resize it and change its colour','遮挡票面信息，调整大小与颜色')],
+   'opaque-frame':['opaque',t('Live version · Resize a mask','线上原版 · 调整遮挡范围')],
    anki:match,templates:match,
-   'cue-between':['cue',t('Retime subtitles with two anchors','用双锚点调整字幕时间')],
+   'cue-between':['cue',t('Live version · Retime subtitles','线上原版 · 双锚点校时')],
    exam:['exam',t('Flag and review · Public CSA sample, run locally','标记与复查 · 公开 CSA 样题，本机运行')],
    widgets:['widgets',t('Browse the library · Loading pauses cut','浏览组件室 · 已略去加载等待')],
    vocabulary:['jap',t('JAP_to_ppt · Toggle meanings in the live preview','JAP_to_ppt · 在原站预览中切换释义')]
@@ -131,5 +134,5 @@ export function projectShots(p,t){
  }
  return `<section class="real-shots"><h3>${t('Product screenshots','产品实图')}</h3><p>${note[p.id]}</p>
  ${reel?`<div class="case-take" hidden>${reelButton(t)}<span class="take"></span></div>`:''}
- <div class="capture-list"${reel}>${keys.map((k,i)=>`<a data-step="${escapeText(steps[i])}" href="${assets}/work/${k}.webp" target="_blank" rel="noopener noreferrer">${photo(k,p.title+' · '+steps[i])}</a>`).join('')}</div></section>`
+ <div class="capture-list"${reel}>${keys.map((k,i)=>`<a data-cover="${plateURL(p.id)}" data-step="${escapeText(steps[i])}" href="${assets}/work/${k}.webp" target="_blank" rel="noopener noreferrer">${photo(k,p.title+' · '+steps[i])}</a>`).join('')}</div></section>`
 }

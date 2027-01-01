@@ -1,9 +1,11 @@
+import { previewShots, launchLabel } from './editions.mjs'
+import { plateURL } from './marks.mjs'
 import { assets } from './profile.mjs'
 import { github, base } from './content.mjs'
 import { photo, icon, logo, link, demoLink, footage, reelButton } from './parts.mjs'
 
 const pages='https://ranchoniceguy.github.io/'
-const open=(id,t)=>link(pages+id+'/',t('Open tool (Chinese)','打开工具'))
+const open=(id,t)=>link(pages+id+'/',launchLabel(t))
 
 export function selection(t) {
  return [
@@ -30,7 +32,7 @@ export function selection(t) {
   ['vocabulary',t('Japanese Slides','日语词汇课件'),
    t('Enter a word and its reading once. Preview the slide, then export to PowerPoint.','填入单词和读音，导出可编辑的课件。'),
    [['jap-live',t('JAP_to_ppt homepage with its sample words','JAP_to_ppt 在线首页 · 自带示例词')]],
-   link(pages+'JAP_to_ppt/',t('Open JAP_to_ppt (Chinese)','打开 JAP_to_ppt 原站'))+demoLink('vocabulary',t('Interactive example','本站示例'))]
+   link(pages+'JAP_to_ppt/',launchLabel(t))+demoLink('vocabulary',t('Interactive example','本站示例'))]
  ]
 }
 export function exhibition({t}){
@@ -56,7 +58,8 @@ export function exhibition({t}){
      <div class="captions">
      ${list.map(([id,title,desc,slides,actions],i)=>`<article class="caption" data-feature="${id}">
        <h3>${logo(id,48)}<span>${title}</span></h3>
-       <div class="originals"${footage(id,t)}>${slides.map(([key,alt])=>photo(key,alt)).join('')}</div>
+       <div class="originals" data-cover="${plateURL(id)}"${footage(id,t)}>${slides.map(([key,alt])=>photo(key,alt)).join('')}</div>
+       ${previewShots(id,t)}
        <p>${desc}</p><div class="actions">${actions}</div>
       </article>`).join('')}
      </div>

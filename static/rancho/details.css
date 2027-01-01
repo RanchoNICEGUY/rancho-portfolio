@@ -308,3 +308,85 @@ button.play-control:active{transform:none}
  .demo .study-toolbar button,.demo .mode-switch button,.demo .study-card{border:1px solid ButtonText}
  .demo .tide,.demo .moon,.demo .specimen{forced-color-adjust:none}
 }
+
+
+/* A separate cover layer leaves native links, aspect ratios and source pixels intact. */
+a[data-cover]{position:relative;isolation:isolate}
+.print-overlay{pointer-events:none;position:absolute;inset:0;display:block;overflow:hidden;z-index:1}
+.print-overlay,.print-overlay>.frontispiece{opacity:0;transition:opacity .22s ease}
+.print-overlay.printed,.print-overlay.printed>.frontispiece,.revealing>.print-overlay{opacity:1}
+.print-overlay>.frontispiece,.print-overlay>canvas{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}
+.print-overlay>canvas{image-rendering:pixelated}
+.print-overlay>.frontispiece{transform:none!important;outline:0!important}
+.editor-still>.recorded{z-index:2}
+.editor-still:has(>.recorded) .print-overlay{display:none}
+.invitation>.closing-portrait{display:block;width:clamp(100px,11vw,166px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;margin:0 auto clamp(12px,1.4vw,20px)}
+.invitation .question{display:inline-flex;align-items:baseline;white-space:pre}
+.invitation .medium{display:inline-grid;overflow:hidden;vertical-align:bottom;text-align:center;color:var(--blue);font-weight:620;line-height:1.55}
+.invitation .medium span{display:block;grid-area:1/1;opacity:0}
+.invitation .medium .present{opacity:1}
+.invitation .contact-prompt{max-width:none}
+.invitation .message{display:inline-block}
+.invitation .message:lang(en){display:block;margin-top:3px}
+@media(max-width:460px){
+ .invitation .message{display:block;margin-top:3px}
+ .invitation .question:lang(en){font-size:clamp(14px,4.1vw,17px)}
+}
+
+a.study-image>img{display:block;width:100%;height:auto}
+a[data-cover]>.print-overlay>img.frontispiece{display:block;object-fit:cover;object-position:center;max-width:none;max-height:none;width:100%;height:100%;transition:opacity .22s ease}
+.invitation .medium:lang(en){margin-inline:.14em}
+/* The floating lens lives in the top layer, outside every screenshot crop. */
+.loupe.optical{
+  position:fixed;inset:0 auto auto 0;z-index:2147483646;display:block;
+  box-sizing:border-box;overflow:hidden;isolation:isolate;contain:layout paint;
+  pointer-events:none;user-select:none;border:0;padding:0;margin:0;
+  border-radius:50%;background:rgb(243 248 252/.23);
+  -webkit-backdrop-filter:saturate(1.13) blur(3px);
+  backdrop-filter:saturate(1.13) blur(3px);
+  box-shadow:0 0 0 1px rgb(14 29 51/.35),0 2px 5px rgb(12 24 44/.22),
+    0 11px 26px -4px rgb(9 20 42/.24),0 26px 48px -18px rgb(10 18 35/.18)
+}
+.loupe.optical::backdrop{background:transparent;pointer-events:none}
+.loupe.optical *{pointer-events:none}
+.loupe.optical .optical-axis,.loupe.optical canvas,.loupe.optical img{
+  display:block;position:absolute;inset:0 auto auto 0;max-width:none;max-height:none;
+  margin:0;border:0;border-radius:0;width:100%;height:100%;object-fit:fill;
+  transform-origin:0 0
+}
+.loupe.optical:not(.refracted) canvas{display:none}
+.loupe.optical.refracted .optical-axis{
+  -webkit-mask-image:radial-gradient(circle closest-side,#000 57%,transparent 65%);
+  mask-image:radial-gradient(circle closest-side,#000 57%,transparent 65%)
+}
+.loupe.optical::before,.loupe.optical::after{
+  content:"";pointer-events:none;position:absolute;inset:0;border-radius:inherit;z-index:1
+}
+.loupe.optical::before{
+  background:
+    radial-gradient(ellipse 54% 21% at 42% 2%,rgb(255 255 255/.58),transparent 86%),
+    radial-gradient(ellipse 35% 20% at 74% 96%,rgb(214 235 255/.5),transparent 92%),
+    radial-gradient(circle closest-side,transparent 69%,rgb(182 211 232/.04) 80%,
+      rgb(41 64 96/.085) 89%,rgb(15 37 64/.23) 94%,rgb(232 242 255/.34) 97%,rgb(255 255 255/.64));
+  box-shadow:inset 0 0 0 1px rgb(255 255 255/.92),inset 0 0 0 2px rgb(24 50 73/.33),
+    inset 1px 4px 4px rgb(255 255 255/.87),inset -2px -5px 9px rgb(14 32 55/.18)
+}
+.loupe.optical::after{
+  background:conic-gradient(from var(--sheen,0deg),#ffffff80,transparent 9%,#1630516b 16%,
+    #ffffffa1 21%,transparent 27%,#edf8ffb3 35%,white 41%,transparent 48%,
+    #0c243957 55%,transparent 68%,#fff 73%,#fff 76%,transparent 80%,white 88%,#ffffff80);
+  -webkit-mask-image:radial-gradient(circle closest-side,transparent 89%,#0002 93%,#000 97.5%,transparent 99.4%);
+  mask-image:radial-gradient(circle closest-side,transparent 89%,#0002 93%,#000 97.5%,transparent 99.4%)
+}
+:root[data-theme=dark] .loupe.optical{
+  background:rgb(134 164 190/.16);
+  box-shadow:0 0 0 1px rgb(224 242 255/.51),0 2px 6px #01081866,0 16px 38px -6px #0009
+}
+@media(forced-colors:active){
+ .loupe.optical{outline:2px solid CanvasText;backdrop-filter:none}
+ .loupe.optical::before,.loupe.optical::after{display:none}
+}
+
+/* Preserve the image box before the cover decodes, including a cold direct visit. */
+.binding:not(.revealed)>img:not(.frontispiece){opacity:0}
+.print-overlay.printed,.print-overlay.printed>.frontispiece{transition:none}

@@ -85,6 +85,7 @@ export function page(lang) {
  <link rel="preload" as="font" href="${assets}/fonts/manrope-latin.woff2" type="font/woff2" crossorigin>
  <link rel="preload" as="font" href="${assets}/fonts/instrument-italic.woff2" type="font/woff2" crossorigin>
  <link rel="modulepreload" href="${assets}/story.js">
+ <link rel="modulepreload" href="${assets}/folio.js">
  <link rel="modulepreload" href="${assets}/stage.js">
  <link rel="modulepreload" href="${assets}/demos.js">
  <script defer src="${assets}/vendor/gsap-3151.js"></script>

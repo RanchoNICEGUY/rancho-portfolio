@@ -31,12 +31,13 @@ function mount(initial={}) {
   const shot=get('.editor-still'),control=get('.editor-control')
   const play=control.querySelector('button')
   play.addEventListener('click',async()=>{
+    shot.dispatchEvent(new Event('proof-show'))
     play.disabled=true
     try{
       const {player}=await import('./playback.js')
       if(signal.aborted)return
       const clip=player({source:control,button:play,poster:shot.querySelector('img'),paint:frame=>{
-        if(!frame)shot.querySelector('canvas')?.remove()
+        if(!frame)shot.querySelector(':scope > canvas')?.remove()
         else if(!frame.isConnected)shot.append(frame)
       }})
       const visibility=new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)clip.pause()})
@@ -235,7 +236,7 @@ function mount(initial={}) {
       }
       // Importing a fresh img can revalidate even an identical portrait.
       const portraits=[]
-      for(const selector of ['header img.mini-face','.masthead .portrait img']){
+      for(const selector of ['header img.mini-face','.masthead .portrait img','img.closing-portrait']){
         const image=get(selector), next=html.querySelector(selector)
         if(image?.complete&&image.naturalWidth&&image.isEqualNode(next)){
           next.removeAttribute('src')

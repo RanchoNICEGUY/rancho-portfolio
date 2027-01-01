@@ -1,3 +1,4 @@
+import { inkFrame } from './folio.js'
 // One continuous strip of real product screens. Each vertex carries eye distance,
 // texture coordinates and surface light. The same projection runs on 2D canvas.
 const root=document.documentElement
@@ -55,6 +56,7 @@ function createGPU(canvas){
    },
    panel(img,mesh){
      const dynamic=img instanceof HTMLCanvasElement
+     const pixels=dynamic&&img.dataset.mosaic!==undefined
      const existing=dynamic?liveTexture:textures.get(img)
      if(!existing){
        const tex=gl.createTexture()
@@ -68,11 +70,12 @@ function createGPU(canvas){
      }else{
        gl.bindTexture(gl.TEXTURE_2D,existing)
        if(dynamic){
-         if(movie===img)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,img)
+         if(movie===img&&!pixels)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,img)
          else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
          movie=img
        }
      }
+     if(dynamic)gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,pixels?gl.NEAREST:gl.LINEAR)
      gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.DYNAMIC_DRAW)
      gl.drawArrays(gl.TRIANGLE_STRIP,0,mesh.length/6)
    },
@@ -95,6 +98,7 @@ function create2D(canvas){
      ctx.imageSmoothingEnabled=true
    },
    panel(img,mesh){
+     ctx.imageSmoothingEnabled=!img.hasAttribute('data-mosaic')
      const w=canvas.width/2,h=canvas.height/2
      const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height
      for(let n=0;n<mesh.length-12;n+=12){
@@ -148,7 +152,7 @@ function strip(mesh,offset,geometry,pose){
 }
 // One visit plays at most one take per product. An explicit pause also
 // disables subsequent automatic starts. The page never captures the wheel.
-function booth(signal,on,surface,inspect,captions,draw,original,initial){
+function booth(signal,on,surface,inspect,captions,draw,original,initial,intent){
  const control=one('.screen-control'),button=control.querySelector('button')
  const seen=new Set(initial.seen)
  let index=-1,player,screen,maker,timer,inView=false,manual=Boolean(initial.manual)
@@ -161,15 +165,15 @@ function booth(signal,on,surface,inspect,captions,draw,original,initial){
  }
  function arm(){
    clearTimeout(timer)
-   if(!inView||!player||seen.has(index)||manual||quiet()||document.hidden||
+   if(!inView||!player||seen.has(index)||manual||quiet()||!intent()||document.hidden||
      navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType))return
    timer=setTimeout(()=>{
-     if(document.querySelector('dialog[open]')||document.hidden||!inView||quiet())return
+     if(document.querySelector('dialog[open]')||document.hidden||!inView||quiet()||!intent())return
      const photo=captions[index].querySelector('.originals img')
      if(!loaded(photo)){photo.addEventListener('load',arm,{once:true,signal});return}
      seen.add(index)
      player.begin()
-   },760)
+   },1580)
  }
  function bind(){
    player?.dispose()
@@ -207,7 +211,7 @@ function booth(signal,on,surface,inspect,captions,draw,original,initial){
  on(window,'portfolio-motion',arm)
  on(signal,'abort',()=>{clearTimeout(timer);io.disconnect();player?.dispose()})
  return {
-   pause,setup,
+   pause,setup,arm,
    select(i){
      index=i
      control.querySelector('.take').textContent=captions[index].querySelector('.originals').dataset.take
@@ -282,7 +286,7 @@ function closeups(signal,on,captions,button){
    const previous=frame.firstElementChild
    frame.replaceChildren(img)
    file.href=img.src
-   size(zoomed)
+   size(zoomed&&!img.dataset.tabName)
    ;[...bar.children].forEach((item,i)=>{if(item.matches('button'))item.setAttribute('aria-pressed',String(i===position))})
    underline()
    if(!animate||!previous||zoomed||quiet()||old===position)return
@@ -322,12 +326,16 @@ function closeups(signal,on,captions,button){
  return (idx,target=button)=>{
    opener=target
    const article=captions[idx]
-   shots=[...article.querySelectorAll('img:not(.mark)')]
+   const preview=article.querySelector('.edition')?.content
+   shots=[...article.querySelectorAll('.originals img'),...preview?.querySelectorAll('img')||[]]
    for(const img of shots)img.loading='eager'
    title.textContent=article.querySelector('h3').textContent
    bar.replaceChildren(...shots.map((img,i)=>{
      const node=document.createElement('button')
-     node.textContent=img.alt
+     node.textContent=img.dataset.tabName||(preview
+       ? (document.documentElement.dataset.lang==='zh'?'线上原版':'Live version')+' · '+(i+1)
+       : img.alt)
+     if(preview)node.setAttribute('title',img.alt)
      node.type='button'
      node.addEventListener('click',()=>show(i))
      return node
@@ -347,6 +355,17 @@ export function setupStage(signal,initial={}){
  const {gsap,ScrollTrigger}=window
  const section=one('#work'),surface=one('.projection'),floor=one('.floor'),inspect=one('.inspect')
  const captions=all('.caption'),sources=captions.map(el=>el.querySelector('.originals img'))
+ const prints=captions.map(()=>new Image())
+ // A faster UI request must not briefly replace the print. If a cover is very
+ // late or unavailable, leave the product on view instead of covering it again.
+ const missing=new Set(),deadlines=new Map()
+ function fallback(index){
+   if(loaded(prints[index])||signal.aborted)return
+   missing.add(index)
+   redraw()
+ }
+ const mosaic=document.createElement('canvas')
+ mosaic.dataset.mosaic=''
  const turns=all('[data-turn]'),label=one('.reel-nav [role=status]'),number=one('.current'),line=one('.film-track i')
  const last=captions.length-1
  const on=(target,event,fn,options={})=>target.addEventListener(event,fn,target===signal?{once:true}:{...options,signal})
@@ -355,9 +374,26 @@ export function setupStage(signal,initial={}){
  let current=-1,browse=initial.index||0,target=browse,sticky=false,started=false,blockClick=0
  const aim={x:0,y:0},pose={travel:browse,x:0,y:0}
  const mesh=new Float32Array((sliceCount+1)*12)
- let geometry
+ let geometry,unfoldAt=0,coverTimer=0,overPrint=false
+ // Desktop prints wait for a pointer or keyboard focus. Touchscreens
+ // reveal on a short dwell and keep the full-size image a single tap away.
+ const fine=matchMedia('(hover:hover) and (pointer:fine)')
+ const intent=()=>!fine.matches||overPrint||inspect.matches(':focus-visible')
+ const reveal=()=>{
+   if(!intent()||quiet()||!closeEnough||signal.aborted||unfoldAt||current<0||!renderer)return
+   if(!loaded(sources[current])||!loaded(prints[current]))return
+   unfoldAt=performance.now()
+   redraw()
+ }
+ function waitForScreen(){
+   clearTimeout(coverTimer)
+   if(!intent()||!closeEnough||unfoldAt||quiet()||signal.aborted||current<0)return
+   const box=surface.getBoundingClientRect()
+   if(box.top>innerHeight*.5||box.bottom<innerHeight*.25)return
+   coverTimer=setTimeout(reveal,overPrint?60:770)
+ }
  const simple=()=>quiet()||!renderer
- const cinema=booth(signal,on,surface,inspect,captions,draw,simple,initial)
+ const cinema=booth(signal,on,surface,inspect,captions,draw,simple,initial,intent)
  function mountCanvas(){
    if(renderer||signal.aborted||quiet())return
    const swap=()=>{
@@ -399,22 +435,47 @@ export function setupStage(signal,initial={}){
    const range=Math.max(2,Math.ceil(geometry.width/geometry.screen*.65+.5))
    const center=Math.round(pose.travel)
    for(let i=center-range;i<=center+range;i++){
-     const offset=i-pose.travel,img=sources[((i%captions.length)+captions.length)%captions.length]
-     const frame=i===current&&cinema.frame()
-     if((!frame&&!loaded(img))||(Math.abs(offset)-.56)*geometry.screen>geometry.width*.55)continue
+     const id=((i%captions.length)+captions.length)%captions.length
+     const offset=i-pose.travel,img=sources[id],print=prints[id]
+     if((Math.abs(offset)-.56)*geometry.screen>geometry.width*.55)continue
+     const movie=i===current&&cinema.frame()
+     const ready=loaded(img)
+     let panel=movie||(ready?img:null)
+     if(movie)unfoldAt=-1
+     if(!movie&&!missing.has(id)&&!loaded(print)){
+       if(ready&&!deadlines.has(id))deadlines.set(id,setTimeout(()=>fallback(id),1800))
+       if(i===current)surface.dataset.picture='pending'
+       continue
+     }
+     if(loaded(print)&&!missing.has(id)&&!movie){
+       if(i!==current||!unfoldAt||!ready)panel=print
+       else if(unfoldAt>0){
+         const t=limit((performance.now()-unfoldAt)/620,0,1)
+         if(t<1){
+           const size=Math.min(960,geometry.screen*1.17)
+           if(inkFrame(mosaic,print,img,size,size/1.5,t))panel=mosaic
+           redraw()
+         }else unfoldAt=-1
+       }
+     }
+     if(!panel)continue
+     if(i===current)surface.dataset.picture=movie?'recording':panel===mosaic?'pixels':panel===print?'cover':'screen'
      strip(mesh,offset,geometry,pose)
-     renderer.panel(frame||img,mesh)
+     renderer.panel(panel,mesh)
    }
    floor.style.setProperty('--distance',(-pose.travel*125+pose.x*18).toFixed(2)+'px')
    floor.style.setProperty('--pitch',(64+pose.y*3).toFixed(2)+'deg')
    line.style.transform=`scaleX(${(pose.travel+1)/captions.length})`
-   const isReady=Boolean(cinema.frame())||loaded(sources[current])
+   const isReady=Boolean(cinema.frame())||loaded(sources[current])||loaded(prints[current])
    surface.classList.toggle('painted',isReady)
  }
  function show(index,animate=true){
    if(current===index)return
    const prior=current
    current=index
+   unfoldAt=0
+   surface.dataset.picture='pending'
+   waitForScreen()
    const active=captions[index]
    for(const node of captions)node.hidden=node!==active
    const name=active.querySelector('h3 span').textContent
@@ -513,6 +574,8 @@ export function setupStage(signal,initial={}){
    section.classList.add('enhanced')
    if(quiet()){
      surface.classList.remove('painted')
+     surface.dataset.picture='screen'
+     clearTimeout(coverTimer)
      cancelAnimationFrame(raf);raf=0
    }else if(closeEnough)mountCanvas()
    if(sticky){
@@ -534,8 +597,21 @@ export function setupStage(signal,initial={}){
    if(!started){
      started=true
      for(const mark of section.querySelectorAll('img.mark'))mark.loading='eager'
-     for(const img of sources){
-       on(img,'load',redraw)
+     for(const [i,img] of sources.entries()){
+       on(img,'load',()=>{
+         if(i===current)waitForScreen()
+         redraw()
+       })
+       const print=prints[i]
+       on(print,'load',()=>{
+         clearTimeout(deadlines.get(i))
+         if(i===current)waitForScreen()
+         redraw()
+       })
+       on(print,'error',()=>fallback(i))
+       print.decoding='async'
+       print.fetchPriority='low'
+       print.src=captions[i].querySelector('.originals').dataset.cover
        img.fetchPriority=img===sources[current]?'high':'auto'
        img.loading='eager'
      }
@@ -543,6 +619,7 @@ export function setupStage(signal,initial={}){
    mountCanvas()
    resize()
    if(trigger)sync(trigger.progress,true)
+   waitForScreen()
  }
  const io=new IntersectionObserver(([entry])=>{
    closeEnough=entry.isIntersecting
@@ -566,6 +643,12 @@ export function setupStage(signal,initial={}){
      turn(e.key==='ArrowRight'?1:-1)
    }
  })
+ on(window,'scroll',waitForScreen,{passive:true})
+ on(inspect,'pointerenter',event=>{if(event.pointerType==='mouse'){overPrint=true;reveal();cinema.arm()}})
+ on(inspect,'pointermove',event=>{if(event.pointerType==='mouse')reveal()})
+ on(inspect,'pointerleave',()=>{overPrint=false;cinema.arm()})
+ on(inspect,'focus',()=>{reveal();cinema.arm()})
+ on(inspect,'blur',cinema.arm)
  on(window,'wheel',halt,{passive:true})
  on(window,'touchstart',halt,{passive:true})
  on(window,'keydown',e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(e.key))halt()})
@@ -607,6 +690,8 @@ export function setupStage(signal,initial={}){
  on(signal,'abort',()=>{
    io.disconnect()
    format.disconnect()
+   for(const timer of deadlines.values())clearTimeout(timer)
+   clearTimeout(coverTimer)
    cancelAnimationFrame(raf);cancelAnimationFrame(resizeFrame)
    trigger?.kill();halt()
    renderer?.stop()

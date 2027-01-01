@@ -1,3 +1,4 @@
+import { proofLinks } from './folio.js'
 // Each take is an original, silent screen recording. Zoom and framing change
 // the view of an actual frame. No interface, pointer or click is reconstructed.
 const path={
@@ -220,6 +221,7 @@ export function details(source,lang){
  const taps=document.createElement('div')
  taps.className='view-steps'
  const pictures=[...source.children]
+ proofLinks(signal,source)
  const bar=source.parentElement.querySelector('.case-take')
  const zoom=document.createElement('button')
  let take,index=0,watching=false,mode=false
@@ -236,6 +238,7 @@ export function details(source,lang){
  }
  function magnify(expand){
    mode=expand
+   if(expand)pictures[index].dispatchEvent(new Event('proof-show'))
    source.classList.toggle('detail',expand)
    zoom.setAttribute('aria-pressed',String(mode))
    zoom.textContent=lang==='zh'?(mode?'查看全图':'查看细节'):(mode?'Fit image':'Zoom in')
@@ -254,7 +257,7 @@ export function details(source,lang){
    if(node?.parentElement===source)return
    watching=Boolean(node)
    if(node){pictures[index].hidden=true;source.append(node)}
-   else{source.querySelector('canvas')?.remove();pictures[index].hidden=false}
+   else{source.querySelector(':scope > canvas')?.remove();pictures[index].hidden=false}
    highlight()
  }
  zoom.type='button'

@@ -210,7 +210,17 @@ async function journey(lang,mobile){
       assert.ok((await page.locator('[data-feature="'+id+'"] .actions a').count())>=2)
     }
     row.images=await page.evaluate(async()=>{
-      const urls=new Set([...document.querySelectorAll('img'),...[...document.querySelectorAll('template[data-id]')].flatMap(t=>[...t.content.querySelectorAll('img')])].map(img=>new URL(img.getAttribute('src')||img.dataset.plate,location.href).href))
+      const urls=new Set()
+      // Shots in the index and its lazy templates can be behind an illustration.
+      // Check each real URL including those that have not been hovered yet.
+      for(const root of [document,...[...document.querySelectorAll('template')].map(el=>el.content)]){
+        for(const node of root.querySelectorAll('img,[data-shot],[data-cover]')){
+          const image=node.matches('img')&&(node.getAttribute('src')||node.dataset.plate)
+          for(const src of [image,node.dataset.shot,node.dataset.cover]){
+            if(src)urls.add(new URL(src,location.href).href)
+          }
+        }
+      }
       return Promise.all([...urls].map(async src=>{
         const img=new Image()
         img.src=src
@@ -221,7 +231,10 @@ async function journey(lang,mobile){
     })
     for(const [url,w,h,revision] of row.images)assert.ok(routes.has(url)&&w>0&&h>0&&revision===row.revision,url)
     assert.equal(row.images.filter(([url])=>url.startsWith(prefix+'/assets/work/')).length,23)
-    assert.equal(row.images.length,50)
+    for(const [folder,count] of Object.entries({widgets:39,prints:20,previews:5,archive:4,logos:19,person:1})){
+      assert.equal(row.images.filter(([url])=>url.startsWith(prefix+'/assets/'+folder+'/')).length,count,folder)
+    }
+    assert.equal(row.images.length,113)
     assert.equal(row.images.filter(([url])=>url.includes('/plates/')).length,2)
     assert.ok(row.images.some(([url,w,h])=>url.endsWith('/logos/resolve.png')&&w===128&&h===128))
     const studyBefore=(await page.locator('#learning').boundingBox()).y

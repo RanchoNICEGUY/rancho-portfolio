@@ -77,7 +77,7 @@ export function makeContent(lang) {
       id:'widgets',
       title: t('Widget Studio','组件室'),
       line: t('Embed small tools in a study page','把小工具嵌进 Notion'),
-      summary: t('I brought study widgets together in one place so you can preview them, resize them and copy a link for Notion.','我把适合嵌入 Notion 的学习工具整理到一起。挑一个时钟或计时器，预览效果、调整尺寸，再复制链接放进笔记。'),
+      summary: t('The library includes 233 widgets from multiple creators. The 39 shown here are by Lan Che Studio.','全库 233 个组件由多位作者制作。本站展示的 39 个署名 Lan Che Studio。'),
       stack: 'HTML · CSS · JavaScript',
       kind: t('Web collection','组件库'),
       demo: t('Set a focus timer','设置专注计时'),
@@ -104,7 +104,7 @@ export function makeContent(lang) {
       kind:t('Browser tool','浏览器工具'),
       demo:t('Make a vocabulary deck','制作日语课件'),
       note:t('This separate example creates a PPTX in your browser. For the editor shown above, open JAP_to_ppt.','这个独立示例在浏览器里生成 PPTX，词表不会上传。要使用上图中的编辑器，请打开 JAP_to_ppt 原站。'),
-      links:[[t('Open JAP_to_ppt (Chinese)','打开 JAP_to_ppt 原站'),'https://ranchoniceguy.github.io/JAP_to_ppt/'],repo('JAP_to_ppt')]
+      links:[[t('Open live version','打开线上原版'),'https://ranchoniceguy.github.io/JAP_to_ppt/'],repo('JAP_to_ppt')]
     }
   ]
   return { lang, t, projects }

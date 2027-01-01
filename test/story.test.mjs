@@ -14,7 +14,7 @@ test('两种语言均提供正文、学习工具、作品、影像与个人主�
     for(const id of ['work','about','learning','cue-between','opaque-frame','film','more-work','process','catalog','certs']){
       assert.ok(main.includes('id="'+id+'"'),id)
     }
-    for(const value of ['1560','1600','7.5','N1','233','Blackmagic Design','DaVinci Resolve 20','185','Cursor','Anki','13','16']){
+    for(const value of ['1560','1600','7.5','N1','233','39','Blackmagic Design','DaVinci Resolve 20','185','Cursor','Anki','13','16']){
       assert.ok(main.includes(value),value)
     }
     for(const path of ['/intro','/app','/app?pricing=1','/AI-Anki','/guide','/templates','/tools','/learn','/use','/compare','/faq','/collections','/blog']){
@@ -187,32 +187,35 @@ test('项目全览只计一次，历史链接、演示、来源和工具状态�
    assert.equal(new Set(hrefs(doc).filter(s=>s.endsWith('.apkg'))).size,12)
  }
 })
-test('只有指定署名组的 39 个组件进入实验册，实图与公开入口一一对应',()=>{
+test('只有指定署名组的 39 个组件进入动效，实图与公开入口一一对应',()=>{
  for(const doc of documents){
    const lab=doc.split('<section class="widget-lab')[1].split('</section>')[0]
    const ids=[...lab.matchAll(/data-widget="([\w-]+)"/g)].map(m=>m[1])
    assert.equal(ids.length,39)
    assert.equal(new Set(ids).size,39)
-   assert.equal((lab.match(/data-shelf="/g)||[]).length,8)
-   assert.equal((lab.match(/data-shot="/g)||[]).length,39)
+   assert.doesNotMatch(lab,/data-shelf|data-shot|组件实验|widget studies/i)
+   assert.equal((lab.match(/<small data-short="/g)||[]).length,39)
+   assert.equal((lab.match(/data-crop="\d+ \d+"/g)||[]).length,39)
+   assert.match(lab,/class="widget-dot"[\s\S]*class="widget-type"/)
    assert.match(lab,/Lan Che Studio · MIT/)
    for(const id of ids){
      const pic='/rancho/assets/widgets/'+id+'.webp'
-     assert.ok(lab.includes('data-shot="'+pic+'"'))
+     assert.ok(lab.includes('src="'+pic+'"'))
      assert.ok(routes.has(pic))
      assert.ok(hrefs(lab).includes('https://widgets.lanche.website/w/claude/'+id+'.html'))
    }
  }
 })
-test('静态铅字、实时画面和纯文本导出共享字符矩阵',async()=>{
+test('静态铅字与三种字符曲面共享矩阵，首屏不出现下载或切换栏',async()=>{
  const {engraving,specimen}=await import('../static/rancho/letters.js')
  const initial=specimen()
  assert.match(initial,/^[\s.:\-=+*oX0%#@|/\\]+$/)
  assert.ok(initial.replace(/\s/g,'').length>650)
  for(const doc of documents){
    assert.ok(doc.includes('<pre>'+initial+'</pre>'))
-   assert.equal(doc.match(/data-art-next/g).length,1)
-   assert.equal(doc.match(/data-print\b/g).length,1)
+   assert.doesNotMatch(doc,/data-art-(next|prev)|data-print\b|>TXT</)
+   assert.match(doc,/<figure id="ascii" aria-label="[^"]+">[\s\S]*?<\/figure>/)
+   assert.doesNotMatch(doc.split('<figure id="ascii"')[1].split('</figure>')[0],/<button|<figcaption|<a /)
  }
  const press=engraving()
  press.fit({width:576,height:448},false)
@@ -224,5 +227,38 @@ test('静态铅字、实时画面和纯文本导出共享字符矩阵',async()=>
    assert.notEqual(draw(i,1,.6,0,0),base)
    assert.notEqual(draw(i,2,0,0,0),base)
    assert.equal(draw(i,1,0,0,0),base)
+ }
+})
+
+test('图文分列，每项有一个四十像素标记和独立封面，实图不冒充插画',()=>{
+ for(const doc of documents){
+  const rows=[...doc.matchAll(/<li [^>]*data-record="([a-z0-9-]+)"[^>]+>[\s\S]*?<\/li>/g)]
+  assert.equal(rows.length,20)
+  for(const [row,id] of rows){
+   const plate='/rancho/assets/prints/'+id+'.webp'
+   assert.ok(row.includes('data-cover="'+plate+'"')&&routes.has(plate),id)
+   assert.match(row,/<span class="entry-icon" aria-hidden="true"><(img|svg) width="40" height="40"/)
+   assert.doesNotMatch(row,/<img[^>]+\/(?:work|prints|previews|archive)\//)
+  }
+  assert.equal(rows.filter(([r])=>r.includes('data-shot="/rancho/')).length,13)
+  assert.match(doc,/class="proof-frame" aria-label="[^"]+"/)
+  assert.ok(doc.includes('class="closing-portrait" src="/rancho/assets/person/rancho.webp"'))
+  assert.match(doc,/class="medium"><span class="present">[^<]+<\/span>(<span class="">[^<]+<\/span>){3}/)
+ }
+ for(const word of ['做网站','做视频','做出海','做软件','欢迎在下面的平台私信我。'])assert.ok(zh.includes(word))
+})
+
+test('三种本机预览与已发布版本有不同的图片路径、名称与原图入口',()=>{
+ for(const doc of documents){
+  const shots=[...doc.matchAll(/<template class="edition" data-preview="([\w-]+)">([\s\S]+?)<\/template>/g)]
+  assert.equal(shots.length,3)
+  assert.match(doc,/打开线上原版|Open live version/)
+  for(const [,id,html] of shots){
+   assert.deepEqual([...html.matchAll(/src="\/rancho\/assets\/previews\/([\w-]+).webp"/g)].map(m=>m[1]),sourceImages[id])
+   for(const key of sourceImages[id]){
+    for(const path of ['previews','work'])assert.ok(routes.has('/rancho/assets/'+path+'/'+key+'.webp'))
+   }
+   assert.equal((html.match(/alt="(?:新版预览|Preview build) · /g)||[]).length,sourceImages[id].length)
+  }
  }
 })

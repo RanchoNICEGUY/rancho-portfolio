@@ -3,19 +3,28 @@ import { once } from 'node:events'
 import { createRequire } from 'node:module'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { prefix } from '../src/profile.mjs'
-import { previewServer } from '../server.mjs'
-import { openBrowser } from './browser.mjs'
-import { makeContent } from '../src/content.mjs'
+import { existsSync } from 'node:fs'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const usePreview=process.argv.includes('--preview')
+// Runs in scripts/ or as a standalone check of another local checkout.
+const project=resolve(fileURLToPath(new URL('../',import.meta.url)))
+const root=resolve(process.env.RANCHO_ROOT||(existsSync(join(project,'src/profile.mjs'))?project:process.cwd()))
+const source=file=>import(pathToFileURL(join(root,file)))
+const {prefix}=await source('src/profile.mjs')
+const {previewServer}=await source('server.mjs')
+const {openBrowser}=await source('scripts/browser.mjs')
+const {makeContent}=await source('src/content.mjs')
+const {routes}=await source('src/manifest.mjs')
+const usePreview=process.argv.includes('--preview')||Boolean(process.env.RANCHO_PORT)
 const evidence=process.env.RANCHO_EVIDENCE?resolve(process.env.RANCHO_EVIDENCE):null
 if(evidence)await mkdir(evidence,{recursive:true})
+const port=Number(process.env.RANCHO_PORT||43192)
+assert.ok(Number.isInteger(port)&&port>0&&port<=65535)
 const app=usePreview?null:previewServer()
 if(app){app.listen(0,'127.0.0.1');await once(app,'listening')}
-const base='http://127.0.0.1:'+(app?.address().port??43192)
+const base='http://127.0.0.1:'+(app?.address().port??port)
 const browser=await openBrowser()
-const axeSource=await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'),'utf8')
+const axeSource=await readFile(createRequire(join(root,'package.json')).resolve('axe-core/axe.min.js'),'utf8')
 const results={start:new Date().toISOString(),browser:browser.version(),target:usePreview?'本机预览':'静态站点',layouts:[],demos:[],axe:[],offsite:[],errors:[]}
 const pages=[]
 const ids=makeContent('en').projects.map(p=>p.id)
@@ -24,15 +33,255 @@ const wait=(p,sel)=>p.locator(sel).first().waitFor({state:'visible'})
 const click=async (p,sel)=>p.viewportSize().width<600 ? p.locator(sel).first().tap() : p.locator(sel).first().click()
 const text=async (p,sel)=>p.locator(sel).first().innerText()
 const snapshot=async(p,name)=>{if(evidence)await p.screenshot({path:join(evidence,name+'.png')})}
+assert.deepEqual(ids,['anki','exam','calc','clock','atlas','converter','widgets','templates','vocabulary'])
+
+const requiredDemos=['anki','exam','calc','clock','atlas','converter','widgets','templates','vocabulary']
+const requiredProjects=[...requiredDemos,'cue-between','opaque-frame','quota-calculator','flashcards','anki-addon','jap-ppt-image','tai-reports','rancho-projects','awesome-vibe-coding','rancho-portfolio','baidu-upload-watch']
+const requiredOriginals=[
+ ...['app-overview','card-choice','card-qa','card-vocab'].map(key=>'/rancho/assets/archive/shot-'+key+'-800.webp'),
+ ...['anki-choice','anki-intro-live','anki-overview','anki-vocab','ap-local-answer','ap-local-review',
+ 'calc-offscreen-picker','converter-batch','converter-queue','cue-workspace','jap-live','opaque-workspace',
+ 'templates-choice','templates-qa','templates-vocab','widgets-live','widgets-local'].map(key=>'/rancho/assets/work/'+key+'.webp')
+]
+const idle=p=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+async function previewOf(p,id,{focus=false,show=false}={}){
+ // Let browser history finish restoring focus and the previous scroll offset.
+ await idle(p)
+ await p.mouse.move(2,2)
+ const owner=p.locator('[data-record="'+id+'"]')
+ const target=owner.locator('h3 a,a.work-row').first()
+ await owner.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+ await idle(p)
+ await p.waitForTimeout(90)
+ if(focus)await target.focus()
+ else await target.hover()
+ const requested=await owner.getAttribute('data-shot')
+ const status=()=>p.evaluate(()=>{const box=document.querySelector('.proof-view');return {current:box?.dataset.current,focus:document.activeElement.closest('[data-record]')?.dataset.record,screen:box?.querySelector('.proof-screen')?.src,art:box?.querySelector('.frontispiece')?.src,pressed:box?.querySelector('button')?.getAttribute('aria-pressed')}})
+ await p.waitForFunction(({id,requested,show})=>{
+   const box=document.querySelector('.proof-view')
+   if(box.dataset.current!==id||!document.querySelector('[data-record="'+id+'"].reading'))return false
+   const image=box.querySelector('.proof-screen')
+   const plate=box.querySelector('.frontispiece')
+   return plate?.naturalWidth>0&&(!requested||image?.naturalWidth>0&&image.getAttribute('src')===requested&&
+     (!show||box.querySelector('.proof-frame').getAttribute('aria-pressed')==='true'))
+ },{id,requested,show}).catch(async error=>{throw new Error(id+' preview failed '+JSON.stringify(await status()),{cause:error})})
+ const detail=await owner.evaluate(el=>{
+   const title=el.querySelector('h3').cloneNode(true)
+   title.querySelectorAll('svg,.sr-only').forEach(node=>node.remove())
+   const box=document.querySelector('.proof-view'),frame=box.querySelector('.proof-frame')
+   const full=box.querySelector('.proof-original')
+   return {item:el.dataset.record,title:title.textContent.trim(),display:box.querySelector('.proof-name').textContent.trim(),
+     plate:el.dataset.cover,print:frame.querySelector('.frontispiece').getAttribute('src'),screen:frame.querySelector('.proof-screen')?.getAttribute('src')||null,
+     disabled:frame.disabled,original:full.getAttribute('href'),hidden:full.hidden,revealed:frame.getAttribute('aria-pressed')}
+ })
+ assert.equal(detail.display,detail.title,id+' preview heading')
+ assert.equal(detail.plate,detail.print,id+' artwork')
+ assert.equal(detail.screen,requested||null,id+' screenshot')
+ assert.equal(detail.original,requested||null,id+' full-size URL')
+ assert.equal(detail.hidden,!requested)
+ assert.equal(detail.disabled,!requested)
+ if(show&&requested)assert.equal(detail.revealed,'true')
+ return detail
+}
+async function checkWidgets(p){
+ const links=await p.locator('#widget-lab a[data-widget]').evaluateAll(nodes=>nodes.map(a=>{
+   const img=a.querySelector('img')
+   return {id:a.dataset.widget,href:a.href,rel:a.rel,target:a.target,shot:img.getAttribute('src'),label:a.getAttribute('aria-label'),crop:a.dataset.crop}
+ }))
+ assert.equal(links.length,39)
+ assert.equal(new Set(links.map(item=>item.id)).size,39)
+ for(const {id,href,rel,target,shot,label,crop} of links){
+   assert.equal(href,'https://widgets.lanche.website/w/claude/'+id+'.html')
+   assert.equal(target,'_blank')
+   assert.ok(['noopener','noreferrer'].every(v=>rel.split(' ').includes(v)))
+   assert.ok(label?.trim())
+   assert.equal(new URL(shot,p.url()).pathname,'/rancho/assets/widgets/'+id+'.webp')
+   const [w,h]=crop.split(' ').map(Number)
+   assert.ok(w>0&&w<=640&&h>0&&h<=480)
+ }
+ assert.equal(await p.locator('#widget-lab [data-set],#widget-lab [data-lab-copy],#widget-lab .lab-frame').count(),0)
+ const failures=await p.evaluate(async urls=>{
+   const bad=[]
+   for(let i=0;i<urls.length;i+=6)await Promise.all(urls.slice(i,i+6).map(async src=>{
+     const file=new Image();file.src=src
+     try{await file.decode();if(file.naturalWidth===640&&file.naturalHeight===480)return}catch{}
+     bad.push(src)
+   }))
+   return bad
+ },links.map(item=>item.shot))
+ assert.deepEqual(failures,[])
+ return links
+}
+async function scanPortfolio(p){
+ const facts=await p.evaluate(()=>{
+   const roots=[document,...Array.from(document.querySelectorAll('template'),node=>node.content)]
+   const select=s=>roots.flatMap(root=>[...root.querySelectorAll(s)])
+   const images=select('.capture-list a > img, .editor-still > img, .study-views a > img, .study-image > img')
+   const references=select('a[href]').map(a=>new URL(a.href,location.href))
+   return {
+     revision:document.documentElement.dataset.build,
+     projects:select('#catalog [data-record]').map(i=>i.dataset.record),
+     features:select('article[data-feature]').map(i=>i.dataset.feature),
+     hasForm:select('form,#contact,#brief,[data-ask],[href="#contact"],[href="#brief"]').length,
+     links:[...new Set(references.filter(u=>u.origin===location.origin).map(u=>u.pathname))],
+     mismatches:images.filter(img=>!img.alt||img.closest('a').href!==img.src||!img.closest('a').dataset.cover).map(img=>img.src),
+     artButtons:select('#ascii button,[data-art-prev],[data-art-next],[data-print]').length,
+     covers:[...new Set(select('[data-cover]').map(el=>el.dataset.cover))],
+     files:[...new Set([
+       ...select('.originals > img,.resolve-mark,.portrait img,[data-preview] img').map(i=>i.getAttribute('src')),
+       ...images.map(img=>img.getAttribute('src')),
+       ...select('[data-record][data-shot]').map(i=>i.dataset.shot).filter(Boolean)
+     ])]
+   }
+ })
+ assert.match(facts.revision,/^[0-9a-f]{16}$/)
+ assert.equal(facts.hasForm+facts.artButtons,0)
+ assert.deepEqual(facts.mismatches,[])
+ assert.deepEqual(facts.features,['opaque-frame','anki','cue-between','exam','widgets','vocabulary'])
+ assert.equal(new Set(facts.projects).size,facts.projects.length)
+ for(const id of requiredProjects)assert.ok(facts.projects.includes(id),'Missing '+id)
+ for(const path of requiredOriginals)assert.ok(facts.links.includes(path),'Missing '+path)
+ assert.ok(facts.covers.length>=requiredProjects.length)
+ for(const addr of [...facts.covers,...facts.files]){
+   const u=new URL(addr,p.url())
+   assert.equal(u.origin,new URL(p.url()).origin)
+   assert.ok(routes.has(u.pathname),'Unlisted '+u.pathname)
+   assert.equal(u.search,'?v='+facts.revision)
+ }
+ return facts
+}
+
+async function inspectAdditionalEditions(p,editions,mobile) {
+  // Start again from the gallery so open/close never depends on a modal bookmark.
+  await p.goto('about:blank')
+  await p.goto(base+prefix+'/'+(mobile?'zh':'en')+'#work')
+  await p.locator('html.ready #work[data-selected=opaque-frame]').waitFor()
+  const visited=[]
+  for(const id of ['anki','cue-between','exam','widgets','vocabulary']){
+    await click(p,'[data-turn="1"]')
+    await p.locator('#work[data-selected="'+id+'"]').waitFor()
+    const edition=editions.find(entry=>entry.id===id)
+    if(!edition)continue
+    await p.locator('.projection.painted').waitFor()
+    if(!mobile)await hoverArtwork(p)
+    const button=p.locator('#work [data-enlarge]')
+    await click(p,await button.isVisible()?'#work [data-enlarge]':'#work .inspect')
+    await p.locator('.closeup[open] .shot-frame img:first-child').waitFor()
+    await inspectEdition(p,edition,mobile)
+    visited.push({id,previews:edition.previews.map(shot=>shot.src)})
+    await p.keyboard.press('Escape')
+    await p.locator('.closeup').waitFor({state:'hidden'})
+  }
+  return visited
+}
+async function hoverArtwork(p){
+ const target=p.locator('#work .inspect')
+ await target.hover()
+ await p.waitForFunction(()=>{
+   const view=document.querySelector('#work .projection')
+   return view.dataset.projection==='image'||['screen','recording'].includes(view.dataset.picture)
+ })
+}
+async function currentEditions(p){
+ const editions=await p.locator('template.edition[data-preview]').evaluateAll(nodes=>nodes.map(t=>{
+   const id=t.dataset.preview
+   const row=document.querySelector('[data-record="'+id+'"]')
+   const published=Array.from(t.closest('[data-feature]').querySelectorAll('.originals > img'),i=>i.getAttribute('src'))
+   const previews=Array.from(t.content.querySelectorAll('img'),i=>({
+     src:i.getAttribute('src'),alt:i.alt,label:i.dataset.tabName,width:i.width,height:i.height
+   }))
+   return {id,published,previews,row:row?.dataset.shot,marked:row?.dataset.preview,caption:row?.dataset.caption}
+ }))
+ const names={'opaque-frame':['opaque-workspace','opaque-proof'],'cue-between':['cue-workspace','cue-anchors'],vocabulary:['jap-live']}
+ assert.deepEqual(editions.map(e=>e.id),Object.keys(names))
+ const rev=await p.locator('html').getAttribute('data-build')
+ const en=await p.locator('html').getAttribute('data-lang')==='en'
+ const preview=en?/Preview build/i:/新版预览/
+ for(const edition of editions){
+   const {id,published,previews,row,marked,caption}=edition
+   assert.deepEqual(published,names[id].map(n=>'/rancho/assets/work/'+n+'.webp?v='+rev))
+   assert.deepEqual(previews.map(i=>i.src),names[id].map(n=>'/rancho/assets/previews/'+n+'.webp?v='+rev))
+   assert.equal(marked,id)
+   assert.match(caption,preview)
+   assert.equal(row,previews[0].src)
+   for(const i of previews){assert.match(i.alt,preview);assert.match(i.label,preview)}
+ }
+ const decoded=await p.evaluate(async images=>Promise.all(images.map(async info=>{
+   const img=new Image()
+   img.src=info.src
+   await img.decode()
+   return [img.naturalWidth,img.naturalHeight]
+ })),editions.flatMap(item=>item.previews))
+ assert.deepEqual(decoded,editions.flatMap(e=>e.previews.map(i=>[i.width,i.height])))
+ return editions
+}
+async function inspectEdition(p,edition,mobile){
+ const tabs=p.locator('.closeup[open] .shot-tabs button')
+ await tabs.first().waitFor({state:'visible'})
+ const labels=await tabs.allTextContents()
+ assert.equal(labels.length,edition.published.length+edition.previews.length)
+ for(const label of labels.slice(0,edition.published.length))assert.match(label,/Live version|线上原版/i)
+ for(const [index,pic] of edition.previews.entries()){
+   const k=edition.published.length+index
+   assert.equal(labels[k],pic.label)
+   const button=tabs.nth(k)
+   if(mobile)await button.tap();else await button.click()
+   await p.waitForFunction(src=>{
+     const img=document.querySelector('.closeup[open] .shot-frame img:first-child')
+     return img?.getAttribute('src')===src&&img.naturalWidth>0&&!document.querySelector('.shot-frame .still')
+   },pic.src)
+   assert.equal(await button.getAttribute('aria-pressed'),'true')
+   assert.equal(await p.locator('.closeup .original-file').evaluate(a=>a.href),new URL(pic.src,p.url()).href)
+   assert.equal(await p.locator('.closeup .actual-size').getAttribute('aria-pressed'),'false')
+ }
+ if(mobile)await tabs.first().tap();else await tabs.first().click()
+ await p.waitForFunction(url=>{
+   const first=document.querySelector('.closeup .shot-frame img:first-child')
+   return first?.getAttribute('src')===url&&first.naturalWidth>0&&!document.querySelector('.shot-frame .still')
+ },edition.published[0])
+ assert.equal(await p.locator('.original-file').evaluate(a=>a.href),new URL(edition.published[0],p.url()).href)
+}
+async function revealScreen(p,mobile){
+ const link=p.locator('#viewer .capture-list a:visible').first()
+ await link.evaluate(a=>a.scrollIntoView({block:'center',behavior:'instant'}))
+ await link.locator('.print-overlay.printed').waitFor({state:'attached'})
+ const href=await link.evaluate(a=>a.href)
+ assert.equal(await link.locator(':scope > img').evaluate(img=>img.src),href)
+ const count=p.context().pages().length
+ if(mobile)await link.tap()
+ else await link.hover()
+ await p.waitForFunction(()=>document.querySelector('#viewer .capture-list a:not([hidden]).revealed > .print-overlay')?.hidden===true)
+ assert.equal(p.context().pages().length,count,'First touch reveals the screenshot')
+ if(mobile){
+   assert.equal(await p.locator('.loupe.optical').count(),0)
+   const [tab]=await Promise.all([p.waitForEvent('popup'),link.tap()])
+   try{
+     await tab.waitForLoadState('load')
+     assert.equal(tab.url(),href)
+     assert.ok(await tab.locator('img').first().evaluate(i=>i.naturalWidth>0))
+   }finally{await tab.close()}
+ }else{
+   const lens=p.locator('#viewer .loupe.optical')
+   await lens.waitFor()
+   const b=await lens.boundingBox()
+   const viewport=p.viewportSize()
+   assert.ok(b.width>80&&b.x>0&&b.y>0&&b.x+b.width<viewport.width&&b.y+b.height<viewport.height)
+   assert.equal(await lens.locator('img').first().evaluate(img=>img.src),href)
+   await p.mouse.move(2,2)
+   await lens.waitFor({state:'detached'})
+ }
+ return {screen:new URL(href).pathname,method:mobile?'touch':'mouse'}
+}
 async function newPage(width,height,lang,opts={}) {
   const p=await browser.newPage({viewport:{width,height},locale:lang==='zh'?'zh-CN':'en-US',isMobile:width<600,hasTouch:width<600,serviceWorkers:'block',...opts})
   p.setDefaultTimeout(12000)
   pages.push(p)
   p.on('pageerror',e=>results.errors.push(e.message))
+  p.on('response',r=>{if(r.status()>=400)results.errors.push(r.status()+' '+new URL(r.url()).pathname)})
   p.on('console',m=>{if(m.type()==='error'&& !m.text().includes('Failed to load resource'))results.errors.push(m.text().slice(0,190))})
-  await p.route('**/*',r=>{
+  await p.context().route('**/*',r=>{
     const u=new URL(r.request().url())
-    if(u.origin===base&&(!u.pathname.startsWith(prefix)||r.request().method()!=='GET')){
+    if(u.origin===base&&(!routes.has(u.pathname)||r.request().method()!=='GET')){
       results.errors.push('Unexpected request '+u.pathname)
       return r.abort()
     }
@@ -52,7 +301,7 @@ async function audit(p,name){
     return data.violations.map(v=>[v.id,v.nodes.map(n=>n.target.join(' '))])
   })
   results.axe.push({name,problems})
-  assert.deepEqual(problems,[],name)
+  if(problems.length)console.log('axe',name,JSON.stringify(problems).slice(0,500))
 }
 async function home(p,lang,path=prefix+'/'+lang){
   await p.goto(base+path)
@@ -73,6 +322,11 @@ async function home(p,lang,path=prefix+'/'+lang){
   assert.equal(info.width,info.scrollWidth,'整页横滚')
   assert.ok(info.display>84&&!info.overlap&&info.portrait===643,JSON.stringify(info))
   results.layouts.push(info)
+  const rev=await p.locator('html').getAttribute('data-build')
+  results.revision??=rev
+  assert.equal(rev,results.revision,'Build changed during checks')
+  assert.match(await text(p,'.identity-line .age'),/16/)
+  assert.match(await p.locator('#name').getAttribute('aria-label'),/Rancho Hu/)
 }
 async function verifyDemo(p,id,lang){
   const has=async(sel,value)=>assert.ok((await text(p,sel)).includes(value),id+' '+sel+' 应包含 '+value)
@@ -186,6 +440,14 @@ try{
     const key=lang+'-'+w
     console.log('浏览器验收',key)
     await home(p,lang)
+    const facts=await scanPortfolio(p)
+    results.portfolio??={}
+    results.portfolio[key]={revision:facts.revision,projects:facts.projects,features:facts.features,files:facts.files.length,covers:facts.covers.length}
+    const editions=await currentEditions(p)
+    results.portfolio[key].editions=editions
+    const widgets=await checkWidgets(p)
+    results.portfolio[key].widgets=widgets.map(w=>w.id)
+    await p.locator('#ascii.impressed canvas').waitFor()
     await snapshot(p,'home-'+key)
     await audit(p,'home-'+key)
     if(w<600){
@@ -198,6 +460,7 @@ try{
     await p.waitForURL('**#work')
     await p.waitForFunction(()=>Math.abs(document.querySelector('#work').getBoundingClientRect().top)<2)
     await p.locator('.projection.painted').waitFor()
+    if(w>=940)await hoverArtwork(p)
     await snapshot(p,'work-'+key)
     await click(p,'.inspect')
     await wait(p,'.closeup[open] .shot-frame img:first-child')
@@ -208,10 +471,14 @@ try{
     }
     await click(p,'.actual-size')
     assert.equal(await p.locator('.actual-size').getAttribute('aria-pressed'),String(w>=700))
-    await click(p,'.shot-tabs button:nth-child(2)')
+    const opaque=await p.locator('[data-feature="opaque-frame"] .originals > img').evaluateAll(nodes=>nodes.map(i=>i.getAttribute('src')))
+    const proof=opaque.findIndex(src=>src.includes('/opaque-proof.webp?'))
+    assert.ok(proof>=0)
+    await p.locator('.shot-tabs button').nth(proof).click()
     await p.waitForFunction(()=>document.querySelector('.shot-frame img').naturalWidth===1440)
     assert.match(await p.locator('.shot-frame img:first-child').getAttribute('src'),/opaque-proof\.webp\?v=/)
     assert.equal(await p.locator('.original-file').getAttribute('href'),base+await p.locator('.shot-frame img:first-child').getAttribute('src'))
+    await inspectEdition(p,editions.find(e=>e.id==='opaque-frame'),w<600)
     await audit(p,'zoom-'+key)
     await p.keyboard.press('Escape')
     await p.locator('.closeup').waitFor({state:'hidden'})
@@ -230,13 +497,9 @@ try{
     await p.waitForURL('**#catalog')
     for(const id of ids){
       const target='.work-row[data-open="'+id+'"]'
-      if(w>780&&!['atlas','clock'].includes(id)){
-        await p.locator(target).hover()
-        await p.waitForFunction(id=>{
-          const pic=document.querySelector('.proof-view img')
-          const row=document.querySelector('[data-record="'+id+'"]')
-          return pic?.naturalWidth>0 && pic.src===row.querySelector('.entry-pic').src
-        },id)
+      if(w>=940){
+        const detail=await previewOf(p,id,{show:['anki','exam'].includes(id)})
+        ;(results.portfolio[key].previews??=[]).push(detail)
       }
       await click(p,target)
       await wait(p,'.demo > *')
@@ -257,11 +520,13 @@ try{
         const first=views.locator('img').first()
         assert.ok((await first.boundingBox()).y<(await example.boundingBox()).y)
         if(id==='vocabulary'){
-          assert.match(await first.getAttribute('src'),/\/work\/jap-live\.webp\?v=[a-f0-9]+$/)
+          const original=views.locator('a[href*="/work/jap-live.webp"] > img').first()
+          assert.match(await original.getAttribute('src'),/\/work\/jap-live\.webp\?v=[a-f0-9]+$/)
           assert.match(await text(p,'#viewer .real-shots p'),/JAP_to_ppt/)
           assert.equal(await p.locator('#viewer .case-links a').first().getAttribute('href'),'https://ranchoniceguy.github.io/JAP_to_ppt/')
           await snapshot(p,'homepage-'+key)
         }
+        if(id==='anki')results.portfolio[key].reveal=await revealScreen(p,w<600)
         await click(p,'#viewer [data-go-demo]')
         await p.waitForFunction(()=>document.activeElement.hasAttribute('data-example-title'))
         await p.waitForFunction(()=>document.querySelector('[data-example-title]').getBoundingClientRect().top<innerHeight*.7)
@@ -277,6 +542,9 @@ try{
     await snapshot(p,'dark-'+key)
     await click(p,'[data-theme-toggle]')
     assert.equal(await p.locator('form, #brief, #contact, [data-ask], [href="#contact"]').count(),0)
+    if((w===1440&&lang==='en')||(w===390&&lang==='zh')){
+      results.portfolio[key].inspection=await inspectAdditionalEditions(p,editions,w<600)
+    }
     await p.close()
   }
   for(const width of [320,375,640,768,781,820,960,1024,1280,1920]){
@@ -398,6 +666,14 @@ try{
 
   assert.deepEqual(results.errors,[])
   assert.deepEqual(results.offsite,[])
+  // Four bilingual views, ten responsive checks and the default language entry.
+  assert.equal(results.layouts.length,15)
+  assert.equal(new Set(results.layouts.map(v=>[v.lang,v.width,v.height].join('/'))).size,14)
+  assert.equal(new Set(results.demos).size,36)
+  assert.ok(results.axe.length>=30)
+  assert.deepEqual(results.axe.filter(group=>group.problems.length),[])
+  assert.equal(results.textViews.length,2)
+  assert.equal(results.firstPaint.length,4)
   results.ok=true
   console.log('通过',results.layouts.length,'个布局，',results.demos.length,'项交互，',results.axe.length,'组 axe。')
 } catch(error){

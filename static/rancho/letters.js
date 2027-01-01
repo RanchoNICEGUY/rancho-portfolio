@@ -1,4 +1,4 @@
-// A tiny type foundry. The same grid is used to print on screen and export as text.
+// The initial text and the moving glyphs use the same rasteriser.
 // Project closed space curves, rasterise their tubes into a depth buffer, then
 // choose a piece of type from the orientation and the light on each surface.
 const {cos,sin,sqrt,abs,max,min,PI}=Math
@@ -45,8 +45,6 @@ export function engraving(canvas){
  const pen=canvas?.getContext('2d',{alpha:true})
  if(canvas&&!pen)return null
  let width,height,cols,rows,cell,line,dx,dy,grid,stamp
- let idNow=-1,origin=null
- const current=Array.from({length:steps},()=>new Float32Array(5))
  const projected=Array.from({length:steps},()=>new Float32Array(6))
  let depth,nx,ny,nz,phase
  function fit(rect,ink){
@@ -73,26 +71,21 @@ export function engraving(canvas){
    stamp=typeCase(dx,dy,ink)
    return true
  }
- function draw(id,time,scroll,pointerX,pointerY,blend=1){
+ function draw(id,time,scroll,pointerX,pointerY,blend=0){
    if(!grid)return
    depth.fill(-Infinity)
    grid.fill(0)
-   if(id!==idNow){
-     origin=idNow<0?null:current.map(point=>point.slice())
-     idNow=id
-   }
-   const pitch=-.38+.48*sin(time*.51+.2)+pointerY*.76+scroll*.85
-   const yaw=.22+.5*sin(time*.54)+pointerX*.95+sin(blend*PI)*.36
+   const from=curves[id],to=curves[(id+1)%curves.length]
+   const pitch=-.22+.35*sin(time*.51+.2)+pointerY*.62+scroll*.85
+   const yaw=.15+.44*sin(time*.54)+pointerX*.8+sin(blend*PI)*.22
    const turn=-.44+.16*time+scroll*1.52+.1*pointerX
    const cp=cos(pitch),sp=sin(pitch),cy=cos(yaw),sy=sin(yaw),cr=cos(turn),sr=sin(turn)
    let L=Infinity,R=-Infinity,T=Infinity,B=-Infinity
    const offsets=projected
    for(let i=0;i<steps;i++){
-     const point=current[i],target=curves[id][i]
-     if(origin&&blend<1){
-       for(let j=0;j<5;j++)point[j]=origin[i][j]+(target[j]-origin[i][j])*blend
-     }else point.set(target)
-     const [px,py,pz,r,t]=point
+     const a=from[i],b=to[i]
+     const px=a[0]+(b[0]-a[0])*blend,py=a[1]+(b[1]-a[1])*blend
+     const pz=a[2]+(b[2]-a[2])*blend,r=a[3]+(b[3]-a[3])*blend,t=a[4]
      const ax=px*cy-pz*sy,az=pz*cy+px*sy
      const ay=py*cp-az*sp,z=az*cp+py*sp
      const k=1/(1-z*.047)
@@ -161,25 +154,21 @@ export function typeset(signal,initial={}){
  if(!plate||signal.aborted)return
  tidalPrint(signal)
  const intro=paper.closest('.intro')
- const label=paper.querySelector('[data-label]')
  const art=paper.querySelector('.etch')
  const quiet=()=>root.classList.contains('motion-off')
- let scene=initial.scene||0,time=initial.time||0
- let frame=0,shown=false,last=0,blend=1,weight=0,redraw=true
- let px=0,py=0,tx=0,ty=0
+ let {time=0,weight=0,px=0,py=0}=initial
+ let frame=0,shown=false,last=0,tx=0,ty=0
  const on=(node,event,fn)=>node.addEventListener(event,fn,{passive:true,signal})
- function heading(){
-   label.textContent=label.dataset.label.split('|')[scene]
-   paper.querySelector('samp').textContent='0'+(scene+1)
- }
  function fit(){
-   redraw=plate.fit(art.getBoundingClientRect(),root.dataset.theme==='dark')
-   if(redraw)paint()
+   if(plate.fit(art.getBoundingClientRect(),root.dataset.theme==='dark'))paint()
  }
  function paint(){
-   const ease=blend*blend*(3-2*blend)
-   plate.draw(scene,time,weight,px,py,ease)
-   redraw=false
+   // Rest on the original curve, then interpolate the spine and thickness in 3D.
+   // One visible-time clock keeps the same pose on resize, pause and locale changes.
+   const rest=2.45,travel=1.95,period=rest+travel
+   const scene=Math.floor(time/period)%curves.length
+   const u=clamp((time%period-rest)/travel)
+   plate.draw(scene,time,weight,px,py,u*u*u*(u*(6*u-15)+10))
  }
  function loop(stamp){
    frame=0
@@ -188,7 +177,6 @@ export function typeset(signal,initial={}){
      const dt=last?min(.067,(stamp-last)/1000):0
      last=stamp
      time+=dt
-     blend=min(1,blend+dt*1.59)
      const follow=1-Math.exp(-dt*7.9)
      px+=(tx-px)*follow
      py+=(ty-py)*follow
@@ -200,30 +188,10 @@ export function typeset(signal,initial={}){
  function sync(){
    cancelAnimationFrame(frame)
    last=0
-   if(quiet()){
-     blend=1
-     if(redraw)paint()
-   }else if(shown&&!document.hidden)frame=requestAnimationFrame(loop)
+   if(!quiet()&&shown&&!document.hidden)frame=requestAnimationFrame(loop)
  }
- function choose(dir){
-   scene=(scene+3+dir)%3
-   blend=quiet()?1:0
-   heading()
-   paint()
- }
- on(paper.querySelector('[data-art-next]'),'click',()=>choose(1))
- on(paper.querySelector('[data-art-prev]'),'click',()=>choose(-1))
- on(paper.querySelector('[data-print]'),'click',()=>{
-   const text=plate.print()
-   const href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
-   const anchor=document.createElement('a')
-   anchor.href=href
-   anchor.download='rancho-'+['trefoil','bloom','shell'][scene]+'.txt'
-   anchor.click()
-   setTimeout(()=>URL.revokeObjectURL(href),10000)
- })
  on(intro,'pointermove',e=>{
-   if(!shown||quiet())return
+   if(!shown||quiet()||e.pointerType!=='mouse')return
    const rect=art.getBoundingClientRect()
    tx=clamp((e.clientX-rect.left)/rect.width-.5,-.76,.76)
    ty=clamp((e.clientY-rect.top)/rect.height-.5,-.7,.7)
@@ -244,9 +212,8 @@ export function typeset(signal,initial={}){
    observer.disconnect()
  },{once:true})
  fit()
- heading()
  paper.classList.add('impressed')
- return ()=>({scene,time})
+ return ()=>({time,weight,px,py})
 }
 // Two backlit sheets of type form the lip of the darkroom. Their central
 // opening follows the title, leaving an untouched band for its real text.
