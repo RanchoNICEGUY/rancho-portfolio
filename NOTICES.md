@@ -16,9 +16,13 @@
 ## 演示内容
 
 - [AP Exam Room v1.1.0](https://github.com/RanchoNICEGUY/ap-exam-room/releases/tag/v1.1.0) 的三套公开演示（demo_calc_bc、demo_stats、demo_csa）可从作品链接访问。本站使用另外编写的九道原创练习题，无原项目题库、试卷、第三方引擎或官方试题。本项目与 College Board 无隶属关系。
-- [日语词汇幻灯片](https://github.com/RanchoNICEGUY/JAP_to_ppt) 仅链接项目来源。本站的 Office Open XML 打包及导出器独立实现，不含原项目文件、外部脚本或课件。
+- [日语词汇幻灯片](https://github.com/RanchoNICEGUY/JAP_to_ppt) 链接到完整网页工具和项目来源。本站的 Office Open XML 打包及导出器独立实现，不含原项目文件、外部脚本或课件。
 - [Nice Clock](https://github.com/RanchoNICEGUY/Nice-clock) 的时钟构思源自 elN4ch0 与 Arglin 在 Desmos 创作的 Clock in a Clock。此处用相邻方格边界独立绘制，不包含原生 Swift 项目代码或原公式。示例图固定在 12 时 34 分 56 秒，以便核对表盘，交互版读取访客设备时间。
 - [RealCalc v1.0.0](https://github.com/RanchoNICEGUY/RealCalc/releases/tag/v1.0.0) 面向 Apple Silicon 与 macOS 15 或以上版本，需自备合法 ROM。网页仅演示独立函数绘图，不包含模拟器、固件、外观或按键音。
+
+- 句间与遮页仅提供完整工具、说明短片和源码入口。时间轴、日语翻卡及遮挡小样均为本站独立实现。海岬由程序绘制，票根上的编号为虚构示例。未复用这两个仓库中的视频、图片或实现。
+- 原站公开的调色、剪辑和特效合成证书按需打开。证书图像及签发方标志未随源码再分发。DaVinci Resolve 是 Blackmagic Design 的产品。
+- 组件室中的组件归各作者所有，使用条件请查阅相应条目。LC Learning 的 11 套原创模板选集按 CC BY 4.0 提供，站内模板展厅另列 15 套，适用各自的许可。
 
 ## 开发工具
 

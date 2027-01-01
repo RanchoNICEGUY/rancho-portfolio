@@ -110,6 +110,8 @@
 .preview-shot img{border-radius:1.85cqw;max-width:100%;max-height:100%;box-shadow:0 1.25cqw 3cqw #030b1833}
 .screen[data-open=widgets] .preview-shot img{border-radius:50%}
 .screen[data-open=exam] .preview-shot img{background:#fff;padding:2.9cqw}
-.screen.has-shot .caption{padding-top:2cqw;font-size:4.1cqw;padding-bottom:3.2cqw}
+.screen.has-shot .caption{background:linear-gradient(transparent 53%,#0316274f 74%,#051c2bd9)}
+.screen.has-shot .current-name{transform:scale(.9);transform-origin:0 75%}
+.current-name{transition:transform .25s var(--ease)}
 .screen.has-shot :is(.preview-label,.preview-shot){visibility:visible;opacity:1;transform:none;transition:opacity .18s ease,transform .24s var(--ease),translate .26s var(--ease)}
 .screen.swiping :is(.cover,.preview-shot){transition:none}

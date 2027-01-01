@@ -16,7 +16,7 @@ export function makeContent(lang) {
       kind: t('Web app','网页应用'),
       demo: t('Flip a sample card','翻看示例卡片'),
       note: t('These cards are prewritten. No notes are sent to a model.','以下是预先写好的例卡，不会调用模型。'),
-      links: [[t('Make cards','开始制卡'),base+'/AI-Anki'],repo('ankicraft')]
+      links: [[t('Make cards','开始制卡'),base+'/AI-Anki'],[t('44-second walkthrough','44 秒演示'),base+'/intro'],[t('Card editor','制卡工作台'),base+'/app'],repo('ankicraft')]
     },
     {
       id:'exam',
@@ -93,7 +93,7 @@ export function makeContent(lang) {
       kind: t('Template gallery','模板展厅'),
       demo: t('Switch the card layout','切换卡片版式'),
       note: t('These two examples are original. Templates in the full gallery have individual licenses.','这里使用两个自制例子。完整展厅中各模板的授权分别标注。'),
-      links: [[t('Browse templates','浏览模板'),base+'/templates'],[t('Selected templates on GitHub','模板源码选集'),github+'/anki-card-templates']]
+      links: [[t('Browse templates','浏览模板'),base+'/templates'],[t('Selected templates on GitHub','模板源码选集'),github+'/anki-card-templates'],[t('Deck files','牌组文件'),github+'/anki-card-templates/tree/main/decks']]
     },
     {
       id:'vocabulary',
@@ -104,7 +104,7 @@ export function makeContent(lang) {
       kind:t('Browser tool','浏览器工具'),
       demo:t('Make a vocabulary deck','制作日语课件'),
       note:t('This version builds a PPTX file in your browser. Your words stay on this device.','这个版本在浏览器内生成 PPTX 文件，词表不会上传。'),
-      links:[repo('JAP_to_ppt')]
+      links:[repo('JAP_to_ppt'),[t('Full tool (Chinese)','打开完整工具'),'https://ranchoniceguy.github.io/JAP_to_ppt/']]
     }
   ]
   return { lang, t, projects }

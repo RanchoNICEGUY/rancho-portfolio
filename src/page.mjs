@@ -1,6 +1,7 @@
 import { origin, prefix, assets, languagePath } from './profile.mjs'
 import { makeContent } from './content.mjs'
-import { icon, escapeText, link, ghLink, header, device, work, sourceProjects, about, footer } from './parts.mjs'
+import { introduction, study, film, elsewhere } from './story.mjs'
+import { icon, escapeText, link, header, device, work, sourceProjects, footer } from './parts.mjs'
 
 function caseBody(p,t,plain=false) {
   const info=`<div class="case-text">
@@ -24,7 +25,7 @@ export function page(lang) {
   const content=makeContent(lang)
   const {t,projects}=content
   const title=t('Rancho Hu — Independent developer & designer','胡启岩 · 兰彻同学 — 独立开发者与设计师')
-  const description=t('Explore projects by Rancho Hu, from AI flashcards to native Mac apps. Try nine demos and explore the source code.','胡启岩的个人作品站。试用 Anki 制卡、院校地图和 Mac 工具等九个交互示例，查看公开项目与源码。')
+  const description=t('I’m Rancho Hu. Explore the study tools, Mac apps and film projects I make, try nine demos and see how I learn languages.','我是胡启岩，也叫兰彻同学。这里有我做的学习工具、Mac 应用和影像作品。试试九个交互演示，看看我是怎么学语言和剪片子的。')
   return `<!doctype html>
 <html data-base="${prefix}" lang="${t('en','zh-CN')}" data-lang="${lang}">
 <head>
@@ -51,18 +52,14 @@ export function page(lang) {
  <link rel="stylesheet" href="${assets}/site.css">
  <link rel="stylesheet" href="${assets}/device.css">
  <link rel="stylesheet" href="${assets}/details.css">
+ <link rel="stylesheet" href="${assets}/story.css">
  <script type="module" src="${assets}/app.js"></script>
 </head>
 <body>
  ${header(content)}
  <main id="main">
   <div class="shell showcase">
-   <section class="intro" aria-labelledby="name">
-     <h1 id="name">${t('Rancho Hu','胡启岩')}<span class="dot" aria-hidden="true">.</span></h1>
-     <p class="role">${t('Independent developer & designer','独立开发者与设计师')}</p>
-     <p class="lede">${t('I make AI study tools, Mac apps and websites, often starting with something I need myself.','我做 AI 学习工具、Mac 应用和网站。很多作品，都从我自己遇到的小麻烦开始。')}</p>
-     <div class="hero-actions"><a class="primary" href="#work">${t('Explore work','浏览作品')} ${icon('down',19)}</a>${ghLink()}</div>
-   </section>
+   ${introduction(content)}
    ${device(content)}
    ${work(content)}
   </div>
@@ -70,8 +67,10 @@ export function page(lang) {
    <p>${t('Text view. Reload the page to try the interactive examples when scripts are available.','当前显示文字版。脚本可用后，重新加载页面即可体验交互示例。')}</p>
    ${projects.map(p=>`<article id="project-${p.id}" tabindex="-1">${caseBody(p,t,true)}</article>`).join('')}
   </div>
+  ${study(content)}
+  ${film(content)}
   ${sourceProjects(content)}
-  ${about(content)}
+  ${elsewhere(content)}
  </main>
  ${footer(content)}
  <dialog id="viewer" aria-labelledby="project-title">

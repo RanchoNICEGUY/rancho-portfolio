@@ -1,5 +1,6 @@
 import { github, base } from './content.mjs'
 import { avatar, assets, languagePath } from './profile.mjs'
+import { horizon, rig, miniature } from './viewfinder.mjs'
 const paths = {
   arrow: 'M4 12h16m-7-7 7 7-7 7',
   diagonal: 'M5 19 19 5M6 5h13v13',
@@ -27,12 +28,13 @@ export function ghLink() {
   return link(github,'GitHub','github')
 }
 export function header({t}){
+  const chapters=[['work',t('Work','作品')],['about',t('About','关于我')],['learning',t('Study tools','学习工具')],['film',t('Film','影像')],['links',t('Elsewhere','找到我')]]
+    .map(([path,label])=>`<a href="#${path}">${label}</a>`).join('')
   return `<a class="skip" href="#main">${t('Skip to content','跳至正文')}</a>
   <header id="top" class="shell site-head">
-    <a class="identity" href="#top" aria-label="${t('Rancho Hu, home','胡启岩，回到首页')}"><img src="${avatar}" alt="" width="48" height="48"><span>${t('Rancho','兰彻同学')}</span></a>
+    <a class="identity" href="#top" aria-label="${t('Rancho Hu, home','兰彻同学，胡启岩的首页')}"><img src="${avatar}" alt="" width="48" height="48"><span>${t('Rancho','兰彻同学')}</span></a>
     <nav aria-label="${t('Main menu','主导航')}" id="nav">
-      <a href="#work">${t('Work','作品')}</a>
-      <a href="#about">${t('About','关于我')}</a>
+      ${chapters}
       ${link(base+'/AI-Anki',t('Anki Workshop','Anki 小工坊'))}
     </nav>
     <div class="head-actions">
@@ -40,20 +42,24 @@ export function header({t}){
       <a class="locale" href="${languagePath(t('zh','en'))}" lang="${t('zh-CN','en')}" hreflang="${t('zh-CN','en')}" data-switch>${t('中文','English')}</a>
       <button class="menu-btn js" type="button" aria-expanded="false" aria-controls="nav" aria-label="${t('Menu','菜单')}">${icon('menu',22)}${icon('close',22)}</button>
     </div>
-  </header>`
+  </header>
+  <noscript><nav class="shell simple-nav" aria-label="${t('Chapters','章节导航')}">${chapters}</nav></noscript>`
 }
 export function device({projects,t}){
   const first=projects[0]
   return `<div class="stage">
    <div class="instrument" role="region" aria-label="${t('Featured projects','作品浏览器')}" aria-roledescription="${t('carousel','轮播')}">
     <div class="stage-shadow"></div>
+    ${rig()}
     <div class="pivot">
      <div class="underside"></div>
      <div class="case-edge"></div>
      <div class="case-face">
+      <div class="maker" aria-hidden="true"><i></i> RANCHO <b>✳</b> HU <span>01 — 09</span></div>
       <div class="monitor">
        <a class="screen" href="#project-${first.id}" data-open="${first.id}">
         <img class="cover" src="${assets}/media/${first.id}.webp" fetchpriority="high" alt="" width="1260" height="735">
+        <span class="live-art" aria-hidden="true">${horizon('home')}${miniature(t)}</span>
         <span class="preview-shot" aria-hidden="true"></span>
         <span class="preview-label">${t('Demo preview','示例画面')}</span>
         <span class="caption"><span class="current-name">${first.title}</span><span class="fraction"><span class="step">01</span> / ${String(projects.length).padStart(2,'0')}</span></span>
@@ -62,7 +68,7 @@ export function device({projects,t}){
       <div class="controls js">
        <div class="rocker">
         <button class="key prev" type="button" data-prev aria-label="${t('Previous project','上一个作品')}">${icon('left',23)}</button>
-        <button class="key play-toggle" type="button" data-pause aria-label="${t('Pause slideshow','暂停轮播')}" data-stop="${t('Pause slideshow','暂停轮播')}" data-start="${t('Play slideshow','播放轮播')}">${icon('pause',21)}${icon('play',21)}</button>
+        <button class="key play-toggle" type="button" data-pause aria-label="${t('Pause animations and slideshow','暂停动画与轮播')}" data-stop="${t('Pause animations and slideshow','暂停动画与轮播')}" data-start="${t('Play animations and slideshow','播放动画与轮播')}">${icon('pause',21)}${icon('play',21)}</button>
         <button class="key next" type="button" data-next aria-label="${t('Next project','下一个作品')}">${icon('right',23)}</button>
        </div>
        <div class="speaker" aria-hidden="true">${'<i></i>'.repeat(7)}</div>
@@ -76,12 +82,12 @@ export function device({projects,t}){
 }
 export function work({t,projects,lang}){
   return `<section aria-labelledby="work-label" id="work">
-    <div class="section-head"><h2 id="work-label">${t('Selected work','作品精选')}</h2><span class="count">${t(projects.length+' projects','共 '+projects.length+' 件')}</span></div>
+    <div class="section-head"><h2 id="work-label">${t('Try my work','动手试试')}</h2><span class="count">${t(projects.length+' interactive demos',projects.length+' 个交互演示')}</span></div>
     <ol class="index">
      ${projects.map((p,i)=>`<li><a href="#project-${p.id}" data-open="${p.id}" data-row="${i}" data-shot="${assets}/previews/${p.id}-${lang}.png" class="work-row">
-       <img src="${assets}/media/${p.id}-small.webp" data-full="${assets}/media/${p.id}.webp" width="84" height="66" loading="lazy" alt="">
-       <span><strong>${p.title}</strong><span class="summary">${p.line}</span></span>
-       <span class="enter">${icon('diagonal',20)}</span></a></li>`).join('')}
+       <span class="row-photo" aria-hidden="true"><img src="${assets}/media/${p.id}-small.webp" data-full="${assets}/media/${p.id}.webp" width="84" height="66" loading="lazy" alt=""><span class="row-shot"></span></span>
+       <span class="row-title"><strong>${p.title}</strong><span class="summary">${p.line}</span></span>
+       <span class="enter">${icon('diagonal',20)}</span><span class="edge" aria-hidden="true"></span></a></li>`).join('')}
     </ol>
   </section>`
 }
@@ -99,8 +105,8 @@ export function sourceProjects({t}){
     <p class="unpack">${t('To use either catalog offline, unzip it and open <code>index.html</code>.','解压后打开 <code>index.html</code>，即可离线浏览。')}</p>
     <ul>
      ${catalog('rancho-projects',t('Rancho Projects','Rancho 作品目录'),
-       t('Filter 8 public projects by purpose, status or tech stack. The bilingual index lists system requirements and links to tools, releases and source code.',
-         '按用途、状态或技术栈筛选 8 个公开作品。中英文目录里列出了运行环境，也能直接找到工具、发布页和源码。'),
+       t('Filter 10 public projects by purpose, status or tech stack. The bilingual index lists system requirements and links to tools, releases and source code.',
+         '按用途、状态或技术栈筛选 10 个公开作品。中英文目录里列出了运行环境，也能直接找到工具、发布页和源码。'),
        t('Download project index (ZIP)','下载作品目录（ZIP）'))}
      ${catalog('awesome-vibe-coding','Awesome Vibe Coding',
        t('Browse 185 repositories by task and export a Markdown shortlist. I tested specific features in 10 projects and checked the docs for 171. The other 4 are for reference pending license review.',
@@ -117,28 +123,13 @@ export function sourceProjects({t}){
     </ul>
    </section>`
 }
-export function about({t}){
-  const tools = [['html5','HTML5'],['css','CSS'],['git','Git™']]
-  return `<section id="about" aria-labelledby="about-label" class="about">
-    <div class="shell about-grid">
-      <div class="about-title"><img src="${avatar}" width="84" height="84" alt="" loading="lazy"><h2 id="about-label">${t('About me','关于我')}</h2></div>
-      <div class="about-body">
-        <p>${t('I’m Rancho. Learning languages gave me the idea for a flashcard tool. Later, I built UniData Atlas to compare universities on a single map.','我是胡启岩，也叫兰彻。学外语时，我想省下整理笔记的时间，于是做了制卡工具。后来查大学资料，总要在一堆网页间切换，我就把院校放到一张地图上比较。')}</p>
-        <p>${t('I also edit and color video. Cutting a scene taught me to notice timing, right down to how long a screen transition takes.','我也剪片子、做调色。剪辑让我对节奏特别敏感，连切换页面时的那一小段停顿也会反复调整。')}</p>
-        <ul class="tool-list" aria-label="${t('Tools and languages I use','我常用的开发工具与语言')}">
-        ${tools.map(([id,title])=>`<li><span class="logo"><img loading="lazy" src="${assets}/logos/${id}.svg" width="44" height="44" alt=""></span>${title}</li>`).join('')}
-        </ul>
-      </div>
-    </div>
-  </section>`
-}
 export function footer({t}){
   const git=link('https://git-scm.com/community/logos',t('Git logo','Git 标志'))
   const html=link('https://www.w3.org/html/logo/',t('HTML5 logo','HTML5 标志'))
   const cc=link('https://creativecommons.org/licenses/by/3.0/','CC BY 3.0')
   const css=link('https://github.com/CSS-Next/logo.css','CSS Next')
-  return `<footer class="shell footer" id="links">
-    <div class="foot-row"><span>© Rancho Hu</span>${ghLink()}
+  return `<footer class="shell footer">
+    <div class="foot-row"><span>© Rancho Hu · LC Learning</span>${ghLink()}
     <a class="top" href="#top">${t('Back to top','回到顶部')} ${icon('up',18)}</a></div>
     <div class="foot-extra">
      <details><summary>${t('Learning resources','学习工具与资源')}</summary>

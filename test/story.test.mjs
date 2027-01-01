@@ -1,0 +1,82 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { page } from '../src/page.mjs'
+import { origin } from '../src/profile.mjs'
+import { github } from '../src/content.mjs'
+import { routes } from '../src/manifest.mjs'
+
+const zh=page('zh'),en=page('en')
+const documents=[zh,en]
+const hrefs=html=>[...html.matchAll(/<a\b[^>]*?\bhref="(https:\/\/[^"]+)"/g)].map(m=>m[1])
+test('两种语言均提供正文、学习工具、作品、影像与个人主页',()=>{
+  for(const html of documents){
+    const main=html.split('<main')[1].split('</main>')[0]
+    for(const id of ['work','about','learning','cue-between','opaque-frame','film','more-work','links']){
+      assert.ok(main.includes('id="'+id+'"'),id)
+    }
+    for(const value of ['1560','1600','7.5','N1','233','Blackmagic Design','DaVinci Resolve 20','Today Academy','185']){
+      assert.ok(main.includes(value),value)
+    }
+    for(const path of ['/intro','/app','/AI-Anki','/templates','/tools','/learn','/use','/compare','/faq','/collections','/blog']){
+      assert.ok(hrefs(main).includes(origin+path),path)
+    }
+    assert.ok(hrefs(main).includes('https://widgets.lanche.website/'))
+    assert.doesNotMatch(html,/pricing=|data-ask|mountForm|#contact|#brief|\/api\/|mailto:|<form\b/i)
+  }
+  assert.match(zh,/从零到日语 N1 测试/)
+  assert.match(en,/taking the Japanese N1 test/)
+  assert.match(zh,/10 个公开作品/)
+  assert.match(en,/10 public projects/)
+})
+test('完整工具、发布页、社交地址与限制在两种语言中一致',()=>{
+  assert.deepEqual(hrefs(zh),hrefs(en))
+  const urls=new Set(hrefs(zh))
+  for(const project of ['ap-exam-room','RealCalc','Nice-clock','ankicraft','cue-between','opaque-frame','JAP_to_ppt','anki-card-templates','baidu-upload-watch','rancho-portfolio','rancho-projects','awesome-vibe-coding']){
+    assert.ok(urls.has(github+'/'+project),project)
+  }
+  for(const id of ['JAP_to_ppt','opaque-frame','cue-between']){
+    assert.ok(urls.has('https://ranchoniceguy.github.io/'+id+'/'))
+  }
+  for(const host of ['space.bilibili.com','www.tiktok.com','www.youtube.com','www.kuaishou.com','www.xiaohongshu.com']){
+    assert.equal([...urls].filter(s=>new URL(s).host===host).length,1)
+  }
+  for(const [,a] of zh.matchAll(/<a\b([^>]*?\bhref="https:\/\/[^"]+"[^>]*)>/g)){
+    assert.match(a,/target="_blank"/)
+    assert.match(a,/rel="noopener noreferrer"/)
+  }
+})
+test('认证仅有原件直链，加载页面不读取原图或嵌入外站',()=>{
+  for(const html of documents){
+    for(const id of ['color','edit','fusion']){
+      assert.equal(hrefs(html).filter(s=>s===origin+'/images/certs/'+id+'.png').length,1)
+    }
+    assert.doesNotMatch(html,/<(?:img|script|source)\b[^>]*src="(?:https?:|\/images)|<(?:iframe|object|embed)\b/)
+    assert.equal((html.match(/data-proof=/g)??[]).length,3)
+  }
+  assert.ok([...routes.keys()].every(path=>!path.includes('certs')))
+})
+test('各画面使用独立的 SVG 引用，内部锚点唯一',()=>{
+  for(const html of documents){
+    const ids=[...html.matchAll(/(?:\s)id="([^"]+)"/g)].map(m=>m[1])
+    assert.equal(ids.length,new Set(ids).size)
+    for(const [,key] of html.matchAll(/url\(#([^)]+)\)/g))assert.ok(ids.includes(key),key)
+    for(const [,key] of html.matchAll(/href="#([^"]+)"/g))assert.ok(ids.includes(key),key)
+    assert.equal((html.match(/<svg class="seascape"/g)??[]).length,3)
+    assert.doesNotMatch(html,/on(?:click|load|error)=|<style\b|\sstyle=/i)
+  }
+})
+test('图层与操作控件配有原生键盘入口及无脚本章节导航',()=>{
+  for(const html of documents){
+    assert.equal((html.match(/<input type="range"/g)??[]).length,2)
+    assert.match(html,/data-cue aria-label="[^"]+" aria-describedby="cue-time"/)
+    assert.match(html,/data-mask aria-label="[^"]+" aria-describedby="mask-percent"/)
+    assert.match(html,/data-turn .*aria-describedby="example-word"/)
+    const fallback=html.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1]
+    for(const id of ['work','learning','film','about','links'])assert.ok(fallback?.includes('href="#'+id+'"'))
+    assert.equal((html.match(/<article id="project-/g)??[]).length,9)
+  }
+})
+test('浏览器和动效模块均位于已声明的静态入口',()=>{
+  for(const path of ['story.js','story.css','app.js','device.js','device.css','site.css'])assert.equal(routes.get('/rancho/assets/'+path),'assets/'+path)
+  assert.equal(routes.has('/rancho/assets/form.js'),false)
+})

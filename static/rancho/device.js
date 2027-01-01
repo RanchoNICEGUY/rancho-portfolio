@@ -12,7 +12,7 @@ export function setupDevice(signal,initial={}) {
   const pointer=matchMedia('(hover:hover) and (pointer:fine)')
   const dialog=get('#viewer')
   const on=(target,name,listener,opts={})=>target.addEventListener(name,listener,{signal,...opts})
-  let index=0, paused=initial.paused??media.matches
+  let index=0, paused=initial.paused??false, halted=initial.halted??false
   let visible=false,hover=false,rowHover=false,inIndex=false, timer, slideAnimation
   let gesture=null, blockClickUntil=0
   let frame=0,scrollDirty=true,progress=0, aimX=0,aimY=0,x=0,y=0,manualAt=initial.id?scrollY:null,firstFrame=true
@@ -45,7 +45,7 @@ export function setupDevice(signal,initial={}) {
   let previewTimer, lastShot
   const slot=screen.querySelector('.preview-shot')
   function updatePreview(){
-    const path=inIndex?rows[index].dataset.shot:null
+    const path=inIndex||index!==0?rows[index].dataset.shot:null
     if(lastShot===path)return
     lastShot=path
     clearTimeout(previewTimer)
@@ -66,16 +66,19 @@ export function setupDevice(signal,initial={}) {
     },110)
   }
   const selected=()=>rows[index].dataset.open
-  const state=()=>({id:selected(),paused})
+  const state=()=>({id:selected(),paused,halted})
   function schedule(){
     clearTimeout(timer)
-    const stopped=paused||inIndex||media.matches
+    const stopped=halted||paused||media.matches
+    instrument.classList.toggle('running',visible&&!stopped&&!gesture&&!document.hidden&&!dialog.open)
+    document.documentElement.classList.toggle('motion-off',halted)
+    if(halted)pivot.style.removeProperty('transform')
     toggle.classList.toggle('stopped',stopped)
     const label=stopped?toggle.dataset.start:toggle.dataset.stop
     toggle.setAttribute('aria-label',label)
     toggle.title=label
-    if(stopped||gesture||hover||!visible||document.hidden||dialog.open)return
-    timer=setTimeout(()=>{select(index+1,'auto');schedule()},7500)
+    if(stopped||inIndex||gesture||hover||!visible||document.hidden||dialog.open)return
+    timer=setTimeout(()=>{select(index+1,'auto');schedule()},index===0?8400:6200)
   }
   function select(target,reason='direct'){
     const i=typeof target==='string'?rows.findIndex(row=>row.dataset.open===target):(target+rows.length)%rows.length
@@ -103,7 +106,7 @@ export function setupDevice(signal,initial={}) {
         link.dataset.open=row.dataset.open
         link.href=row.hash
       }
-      if(!media.matches&&reason!=='init'&&reason!=='keyboard'){
+      if(!media.matches&&!halted&&reason!=='init'&&reason!=='keyboard'){
         slideAnimation?.cancel()
         slideAnimation=cover.animate([{opacity:.65,transform:`translateX(${1.6*dir}%) scale(1.04)`},{opacity:1,transform:'none'}],{duration:285,easing:'cubic-bezier(.23,1,.32,1)'})
       }
@@ -115,8 +118,9 @@ export function setupDevice(signal,initial={}) {
     const vh=innerHeight
     const bounds=cut.getBoundingClientRect()
     const h=small.matches?instrument.getBoundingClientRect():null
-    const start=small.matches?clamp((vh*.58-h.top)/(vh*.5)):clamp((vh*.88-bounds.top)/(vh*.62))
-    progress=start*start*(3-2*start)
+    const start=small.matches?clamp(scrollY/Math.max(vh*.29,h.top+scrollY-.12*vh)):clamp(scrollY/Math.max(vh*.34,bounds.top+scrollY-.27*vh))
+    progress=media.matches||halted?0:start*start*(3-2*start)
+    instrument.style.setProperty('--travel',progress.toFixed(3))
     if(manualAt!==null&&Math.abs(scrollY-manualAt)>72)manualAt=null
     const nowInIndex=!small.matches&&bounds.top<vh*.52&&bounds.bottom>vh*.23
     if(inIndex!==nowInIndex){
@@ -127,7 +131,7 @@ export function setupDevice(signal,initial={}) {
     }
     // 保留焦点导致的浏览器自动对齐，滚轮或翻页操作仍可主动切换作品。
     const followScroll=!instrument.contains(document.activeElement)||performance.now()<userScrollUntil
-    if(inIndex&&!gesture&&!rowHover&&!hover&&followScroll&&!dialog.open&&manualAt===null&&!media.matches&&!firstFrame&&lastScroll!==scrollY){
+    if(inIndex&&!gesture&&((!rowHover&&!hover)||performance.now()<userScrollUntil)&&followScroll&&!dialog.open&&manualAt===null&&!media.matches&&!halted&&!firstFrame&&lastScroll!==scrollY){
       const first=rows[0].getBoundingClientRect()
       const last=rows.at(-1).getBoundingClientRect()
       const pos=clamp((vh*.44-first.top)/Math.max(1,last.top-first.top))
@@ -139,8 +143,8 @@ export function setupDevice(signal,initial={}) {
   function tick(){
     frame=0
     if(scrollDirty)updateScroll()
-    if(media.matches||document.hidden||dialog.open||!visible){
-      if(media.matches){
+    if(media.matches||halted||document.hidden||dialog.open||!visible){
+      if(media.matches||halted){
         pivot.style.removeProperty('transform')
         pivot.classList.remove('tracking')
       }
@@ -150,11 +154,14 @@ export function setupDevice(signal,initial={}) {
     x+=dx*.15
     y+=dy*.15
     const rest=1-progress
-    const rx=(small.matches?8:11)*rest+1-y*3.9
-    const ry=(small.matches?-8:-12)*rest-1+x*4.8
-    const rz=(small.matches?4.8:7.5)*rest-.35*progress
+    const arc=Math.sin(progress*Math.PI)
+    const rx=(small.matches?9:13)*rest-arc*12+1-y*3.9
+    const ry=(small.matches?-12:-16)*rest+arc*10-1+x*4.8
+    const rz=(small.matches?5.4:7)*rest-arc*5.8-.35*progress
+    const size=1-arc*(small.matches?.1:.063)+progress*(small.matches?-.062:.015)
+    const lift=arc*(small.matches?5.3:2.8)+progress*(small.matches?2:3.4)
     pivot.classList.add('tracking')
-    pivot.style.transform=`rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg)`
+    pivot.style.transform=`translate3d(0,${lift.toFixed(2)}%,0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${size.toFixed(3)})`
     if(Math.abs(dx)+Math.abs(dy)>.012)request()
   }
   function request(){
@@ -201,7 +208,7 @@ export function setupDevice(signal,initial={}) {
       gesture.horizontal=true
       slideAnimation?.cancel()
     }
-    if(media.matches)return
+    if(media.matches||halted)return
     const offset=.05*Math.tanh(dx/(.18*gesture.width))
     screen.classList.add('swiping')
     screen.style.setProperty('--swipe-x',(gesture.width*offset).toFixed(2)+'px')
@@ -233,19 +240,16 @@ export function setupDevice(signal,initial={}) {
       select(index+1)
       return
     }
-    if(inIndex){
-      inIndex=false
-      updateCover(true)
-      updatePreview()
-      manualAt=scrollY
-      paused=false
-    }else paused=!paused
+    halted=!(paused||halted)
+    paused=halted
     hover=false
     schedule()
+    onScroll()
+    document.dispatchEvent(new Event('rancho:motion'))
   })
   function motion(){
     toggle.hidden=media.matches
-    if(media.matches)paused=true
+    if(media.matches)slideAnimation?.cancel()
     schedule();onScroll()
   }
   on(instrument,'pointerenter',e=>{if(e.pointerType==='mouse'){hover=true;schedule()}})
@@ -258,7 +262,7 @@ export function setupDevice(signal,initial={}) {
   })
   on(instrument,'pointerleave',()=>{hover=false;aimX=aimY=0;schedule();request()})
   on(instrument,'focusin',e=>{
-    if(e.target.matches(':focus-visible')){paused=true;schedule()}
+    if(e.target.matches(':focus-visible')&&e.target!==toggle){paused=true;schedule()}
   })
   on(instrument,'keydown',e=>{
     if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
@@ -287,6 +291,7 @@ export function setupDevice(signal,initial={}) {
     clearTimeout(timer);clearTimeout(previewTimer);cancelAnimationFrame(frame);observer.disconnect();slideAnimation?.cancel()
   })
   select(initial.id||0,'init')
+  updatePreview()
   motion()
   return {select,state,refresh:()=>{schedule();onScroll()}}
 }

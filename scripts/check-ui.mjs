@@ -281,7 +281,7 @@ try{
       assert.equal(await zip.getAttribute('href'),repo(id)+'/archive/refs/heads/main.zip')
       assert.match(await zip.innerText(),lang==='zh'?/下载.+ZIP/:/Download .+ZIP/)
     }
-    assert.match(await text(plain,'#rancho-projects p'),lang==='zh'?/8 个公开作品/:/8 public projects/)
+    assert.match(await text(plain,'#rancho-projects p'),lang==='zh'?/10 个公开作品/:/10 public projects/)
     const resources=await text(plain,'#awesome-vibe-coding p')
     assert.match(resources,lang==='zh'?/185 .+10 项局部实测.+171 项核对.+4 项许可待核/:/185 repositories.+specific features in 10 projects.+docs for 171.+4 .+license review/i)
     const watch=await text(plain,'#baidu-upload-watch p')

@@ -9,7 +9,8 @@
     "start": "node server.mjs",
     "dev": "npm run build && npm run start",
     "test": "node --test test/*.test.mjs",
-    "check:ui": "node scripts/check-ui.mjs"
+    "check:ui": "node scripts/check-ui.mjs",
+    "check:motion": "node scripts/check-motion.mjs"
   },
   "devDependencies": {
     "axe-core": "4.11.4",

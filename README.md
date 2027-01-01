@@ -4,7 +4,14 @@
 
 ![立体作品浏览器与海边灯塔](static/rancho/share/rancho-zh.png)
 
-我把平时为学习、整理文件和做网站写的小工具收进一台可以翻页的作品浏览器。桌面上，滚动目录就能看到实际示例的截图。手机上，可以左右轻扫封面，点开试用。键盘支持方向键和 Escape，也可以关闭自动轮播。
+我叫胡启岩，也叫兰彻同学。学日语时，我把生词做成卡片。剪片子时，我写了个校准字幕的工具。这个站收录了我做的学习工具、Mac 应用和影像项目。
+
+- 在[作品目录](https://www.lanche.website/rancho/zh#work)滚动或轻扫设备屏幕，选择一个项目试用。桌面和手机都能查看实际示例的截图。
+- 在[关于我](https://www.lanche.website/rancho/zh#about)翻开一张日语卡，阅读我的学习方法。接着可以[制卡、预览模板或查找组件](https://www.lanche.website/rancho/zh#learning)。
+- 在[剪辑台](https://www.lanche.website/rancho/zh#film)拖动时间轴，或遮住一张虚构票根的编号。完整的[句间](https://ranchoniceguy.github.io/cue-between/)与[遮页](https://ranchoniceguy.github.io/opaque-frame/)另有独立入口。视频和证书原件均未复制进本仓库。
+- [找到我](https://www.lanche.website/rancho/zh#links)列出我在各平台的公开主页。部分平台要求登录或验证。
+
+滚动和触摸使用浏览器原生行为。播放键控制自动动画和轮播，方向键切换作品，Escape 关闭详情。启用系统的减少动态效果偏好后，手动翻卡和拖动滑块仍可用。
 
 ## 试用作品
 
@@ -20,7 +27,7 @@
 | [Anki 卡片模板](https://www.lanche.website/rancho/zh#project-templates) | 对比问答卡和填空卡 |
 | [日语词汇幻灯片](https://www.lanche.website/rancho/zh#project-vocabulary) | 输入词表、调整字号和课次，导出可编辑的 PPTX |
 
-每件作品的网页示例都能在本地运行。部分链接会打开独立项目或发布说明。百度网盘上传值守脚本仅链接到源仓库。当前版默认只观察，不会关机。只有显式启用 `--retry` 才会尝试重新上传，每次运行最多 3 次。旧版可能自动恢复上传或关机，请先更新再使用。
+每件作品的网页示例都能在本地运行。部分链接会打开独立项目或发布说明。百度网盘上传值守脚本仅链接到源仓库。当前版默认只观察，不会关机。只有显式启用 `--retry` 才会尝试重新上传，每次运行最多 3 次。暂停的上传需要手动继续。
 
 ## 本机运行
 
@@ -32,7 +39,7 @@ npm run dev
 
 打开 [中文](http://127.0.0.1:43172/rancho) 或 [English](http://127.0.0.1:43172/rancho/en)。按 Control + C 停止。预览只监听本机回环地址。
 
-`src/content.mjs` 保存双语项目介绍和入口。`src/scenes.mjs` 定义封面插画。`static/rancho/demos/` 保存按需载入的网页工具。修改后执行 `npm run build` 重新生成页面。
+`src/content.mjs` 保存双语项目介绍和入口。`src/scenes.mjs` 定义封面插画。`src/story.mjs` 保存学习、影像与社交内容，`src/viewfinder.mjs` 绘制可分层运动的海岬。`static/rancho/story.js` 处理滚动进度、翻卡与两段编辑练习。`static/rancho/demos/` 保存按需载入的网页工具。修改后执行 `npm run build` 重新生成页面。
 
 ## 构建与测试
 
@@ -41,6 +48,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run build
 npm test
 npm run check:ui
+npm run check:motion
 ```
 
 浏览器测试使用 Playwright 和 axe-core。若本机没有可用的 Chromium 或 Chrome，可运行 `npx playwright install chromium`。可将 `BROWSER_PATH` 指向兼容的浏览器，或设置 `RANCHO_EVIDENCE` 输出测试截图和检查结果。
@@ -48,9 +56,10 @@ npm run check:ui
 ```sh
 node scripts/illustrate.mjs --only vocabulary
 node scripts/proof-shots.mjs --source vocabulary
+node scripts/share.mjs
 ```
 
-这两条命令分别重绘指定封面与重新拍摄中英文示例。它们会更新对应图片文件。
+这三条命令分别重绘指定封面、重拍中英文示例、从当前构建拍摄双语分享图。它们会更新对应图片文件。动效验收分别检查桌面、触屏模拟与两种系统动效偏好，比较场景的正向变化、回退位置和手动控制。
 
 ## 静态托管
 
@@ -71,5 +80,5 @@ node scripts/proof-shots.mjs --source vocabulary
 
 在[更多 GitHub 项目](https://www.lanche.website/rancho#more-work)中可以查看源码或下载 ZIP。解压后打开 `index.html`。
 
-- [Rancho Projects](https://github.com/RanchoNICEGUY/rancho-projects) 提供 8 个公开作品的中英文目录，可按用途、状态和技术栈筛选。
+- [Rancho Projects](https://github.com/RanchoNICEGUY/rancho-projects) 提供 10 个公开作品的中英文目录，可按用途、状态和技术栈筛选。
 - [Awesome Vibe Coding](https://github.com/RanchoNICEGUY/awesome-vibe-coding) 将 185 个公开仓库按任务分类，收藏可导出为 Markdown。10 项局部实测，171 项核对了上游说明，4 项许可待核，仅供查阅。各项目的使用条件以原仓库为准。

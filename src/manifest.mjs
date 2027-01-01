@@ -2,7 +2,7 @@ import { makeContent } from './content.mjs'
 import { marks, assets, prefix } from './profile.mjs'
 
 export const expected = new Set([
-  'rancho/site.css','rancho/device.js','rancho/device.css','rancho/details.css','rancho/icon.svg','rancho/app.js','rancho/demos.js',
+  'rancho/site.css','rancho/story.css','rancho/story.js','rancho/device.js','rancho/device.css','rancho/details.css','rancho/icon.svg','rancho/app.js','rancho/demos.js',
   'rancho/demos/converter.js','rancho/demos/converter.css','rancho/demos/study.js','rancho/demos/study.css',
   'rancho/demos/clock.js','rancho/demos/clock.css',
   'rancho/demos/vocabulary.js','rancho/demos/vocabulary.css',

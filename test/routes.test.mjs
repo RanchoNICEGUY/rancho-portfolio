@@ -26,7 +26,7 @@ test('两种语言共享九件作品、原项目入口和交互的顺序',async(
     for(const p of items)for(const [,url] of p.links){
       const {host,protocol}=new URL(url)
       assert.equal(protocol,'https:')
-      assert.ok(['github.com','www.lanche.website','widgets.lanche.website'].includes(host))
+      assert.ok(['github.com','www.lanche.website','widgets.lanche.website','ranchoniceguy.github.io'].includes(host))
     }
   }
 })
