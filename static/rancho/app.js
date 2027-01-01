@@ -233,7 +233,18 @@ function mount(initial={}) {
         const sel=node.id?'#schema':node.localName==='link'?'link[rel=canonical]':node.name?`meta[name="${node.name}"]`:`meta[property="${node.getAttribute('property')}"]`
         get(sel)?.replaceWith(document.importNode(node,true))
       }
-      document.body.replaceWith(document.importNode(html.body,true))
+      // Importing a fresh img can revalidate even an identical portrait.
+      const portraits=[]
+      for(const selector of ['header img.mini-face','.masthead .portrait img']){
+        const image=get(selector), next=html.querySelector(selector)
+        if(image?.complete&&image.naturalWidth&&image.isEqualNode(next)){
+          next.removeAttribute('src')
+          portraits.push([selector,image])
+        }
+      }
+      const nextBody=document.importNode(html.body,true)
+      for(const [selector,image] of portraits)nextBody.querySelector(selector).replaceWith(image)
+      document.body.replaceWith(nextBody)
       mount(snapshot)
       if(!back){
         const top=anchor?scrollY+get(anchor).getBoundingClientRect().top-relative:oldScroll
