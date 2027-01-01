@@ -1,6 +1,6 @@
 import { base,github } from './content.mjs'
 import { assets, archive, socials } from './profile.mjs'
-import { icon, link, photo, logo, portrait, demoLink } from './parts.mjs'
+import { icon, link, photo, logo, portrait, demoLink, footage, reelButton } from './parts.mjs'
 import { evidence } from './certificates.mjs'
 
 function orbit(){
@@ -16,7 +16,7 @@ function orbit(){
   </span>`
 }
 export function introduction({t,lang}){
- const roles=t(['Web developer','Student','Teaching assistant','UI/UX designer','Video editor'],['前端开发者','学生','助教','UI/UX 设计师','视频剪辑师'])
+ const roles=t(['Web developer','Student','Teaching assistant','AI product builder','UI/UX designer','Video editor'],['前端开发者','学生','助教','AI 产品开发者','UI/UX 设计师','视频剪辑师'])
  return `<section class="intro" aria-labelledby="name">
   <div class="masthead">
     <h1 id="name" aria-label="${t('Rancho Hu','胡启岩 · Rancho Hu')}">
@@ -33,7 +33,8 @@ export function introduction({t,lang}){
       </span>
       <button type="button" class="pause js" aria-label="${t('Pause motion','暂停动效')}" data-pause aria-pressed="false">${icon('pause',17)}${icon('play',17)}</button>
     </div>
-    <p class="opening">${t('I design and build websites for people and small teams. From the first sketch to launch, you work directly with me.','我为个人和小团队设计、开发网站。<br>从第一张草图到上线，你都可以直接和我聊。')}</p>
+    <p class="opening"><strong>${t('Making complex ideas useful.','把复杂问题做成可用的产品。')}</strong>
+     ${t('I design websites and build AI tools for learning.','我做网站设计，也开发 AI 学习工具。')}</p>
     <a class="to-work" href="#work"><span>${t('See selected work','看作品精选')}</span>${icon('diagonal',20)}</a>
   </div>
   <svg class="thread" aria-hidden="true" fill="none"><path pathLength="1"/></svg>
@@ -44,28 +45,42 @@ export function introduction({t,lang}){
  </section>`
 }
 
+// Illustrations are decorative. Product imagery always points to a captured screen.
+function plate(name){
+ const url=assets+'/plates/'+name+'.webp'
+ const size='width="912" height="608" alt="" loading="lazy" decoding="async" fetchpriority="low"'
+ const path=name==='fold'?'M44 564 Q202 122 527 84 T943 26':'M6 611 C172 370 484 420 612 271 S809 253 947 60'
+ return `<div class="print print-${name}" aria-hidden="true">
+   <img ${size} data-plate="${url}" class="js">
+   <noscript><img ${size} src="${url}"></noscript>
+   <svg class="draft" viewBox="0 0 960 650" fill="none">
+    <path d="M0 25h18m6 -24v18M935 1v18m6 6h18M0 625h18m6 6v18m911 -18v18m6 -24h18" stroke="currentColor" stroke-width="1.4"/>
+    <path class="trace" d="${path}" pathLength="1" stroke-width="1.75"/>
+    <g class="stylus"><circle r="10"/><circle fill="none" r="18" stroke-width="1.25"/></g>
+   </svg>
+ </div>`
+}
 function timelineMedia(t,n){
- const frame=(k,alt,cls='')=>photo(k,alt,'study-image '+cls)
+ const frame=(k,alt,cls)=>photo(k,alt,'study-image '+cls)
  const units=[
-  `<div class="beginnings"><span class="age-num">13</span><span class="age-note">${t('years old','岁')}</span><div class="age-photo">${portrait()}</div>
-   <svg viewBox="0 0 530 360" fill="none" aria-hidden="true"><path pathLength="1" d="M152 70C-22 163 5 318 190 310S544 151 489 76C454 28 351 19 257 47M283 22L245 48L290 55"/></svg></div>`,
-  `<div class="study-images notes-planes">${frame('anki-overview',t('Anki Workshop editor','Anki 小工坊工作台'),'distance')}${frame('templates-qa',t('A spaced repetition question and answer','关于间隔重复的问答模板'),'near')}</div>`,
-  `<div class="study-images exam-planes">${frame('ap-local-answer',t('AP Exam Room test build with an original question','AP 模考室本机候选版 · 自编题目'),'distance')}${frame('ap-local-review',t('Reviewing flagged answers','练习复盘与标记功能'),'near')}</div>`,
-  `<div class="study-images today-planes">${frame('widgets-live',t('Widget Studio library','组件室在线目录'),'distance')}${frame('jap-live',t('JAP_to_ppt homepage showing the sample slide','JAP_to_ppt 在线首页实图'),'near')}</div>`
+  plate('fold'),
+  `<div class="study-images notes-planes">${frame('anki-overview',t('An earlier build of Anki Workshop','Anki 小工坊早期工作台'),'distance')}${frame('templates-qa',t('A spaced repetition question and answer','关于间隔重复的问答模板'),'near')}</div>`,
+  `<div class="study-images exam-planes">${frame('ap-local-answer',t('Local candidate · original practice question','本机候选版 · 自编练习题'),'distance')}${frame('ap-local-review',t('Local candidate · a separate review example','本机候选版 · 另一组练习的复盘'),'near')}</div>`,
+  plate('tide')
  ]
  return `<div class="milestone-scene scene-${n}">${units[n]}</div>`
 }
 
 export function journey({t}){
  const milestones=[
-   [t('At 13','13 岁'),t('I wanted to play a game I’d built.','我想玩自己写的扫雷。'),
-    t('I’d just discovered AI. I tried rebuilding Minesweeper with GPT, one change and one test at a time. That was my first taste of vibe coding. Then came DingTalk automation and small tools for everyday tasks.','刚接触 AI 时，我想用 GPT 重建扫雷。说一个想法，跑一遍，再调一遍。这是我最早的 Vibe Coding。后来我又试了钉钉自动化，写了些日常小工具。')],
-   [t('Learning by building','从学习开始'),t('My first design started in a notebook.','错题本成了我的设计稿。'),
-    t('I kept rewriting the same things in my notes. As a daily Anki user, I started turning that routine into study software, flashcard tools and automated check-ins.','我每天都用 Anki。整理笔记、复习和打卡总有些重复步骤，于是我做了制卡工具和学习软件，也试过自动打卡。')],
-   [t('Working with Cursor','用上 Cursor 以后'),t('What happens after the last question?','答完最后一道题，然后呢？'),
-    t('Cursor made it easier to try whole workflows. For AP Exam Room, that meant flagging a question, checking it before submitting and finding it again during review. I wrote sample questions to test the entire path.','用上 Cursor，我开始把一件事从头做到尾。比如 AP 模考室，做题时能标记，交卷前能检查，复盘时还能找回错题。我用自编题逐步跑完这个流程。')],
-   [t('Today, at 16','现在，16 岁'),t('I design and ship my own products.','自己设计，自己写，也自己上线。'),
-    t('I’m building my own business around websites, front-end development and AI tools. I’m also learning about international e-commerce and how to integrate cross-border payments.','我开始独立创业，做网站、前端开发、UI/UX 设计和 AI 工具。国际电商和跨境收款接入，也是我正在探索的方向。')]
+   [t('AI & learning','AI 与学习'),t('Learning came first.','学习是起点。'),
+    t('I started exploring AI at 13. Learning languages gave me a question to work on. How do I know what I’ll remember tomorrow?','13 岁开始接触 AI。学外语时，我总想知道，今天读懂的东西，明天还能想起来多少？')],
+   [t('Data & engineering','数据与工程'),t('From problems to systems.','从问题到系统。'),
+    t('I built Anki Workshop around the way I study. It turns notes into questions I can edit, answer and revisit. Now I also work with larger datasets and interactive maps.','我把整理笔记、主动回忆和复习串起来，做成了 Anki 小工坊。后来，我开始研究怎样把不同来源的数据放进一张能探索的地图。')],
+   [t('Design & development','设计与开发'),t('From systems to products.','从系统到产品。'),
+    t('In AP Exam Room, a flag links a question to its review. I work out details like that across the interface, the code and the tests.','在 AP 模考室里，做题时打下的标记，复盘时也要找得到。我从这样的细节出发，自己做设计、开发和测试。')],
+   [t('Independent work','独立经营'),t('Going independent at 16.','16 岁，独立创业。'),
+    t('I design and build websites for people and small teams. I’m also exploring AI products, international e-commerce and ways to integrate cross-border payments.','我为个人和小团队设计、开发网站，也在探索 AI 产品、国际电商和跨境收款接入。')]
  ]
  return `<section class="journey shell" id="about" aria-labelledby="story-label">
   <h2 id="story-label" class="sr-only">${t('My story','我的经历')}</h2>
@@ -88,7 +103,7 @@ export function background({t}){
  ]
  return `<section class="shell practice" id="habits" aria-labelledby="methods">
    <div class="method-copy"><h2 id="methods">${t('I use what I make.','我自己先用。')}</h2>
-    <p>${t('Learning languages got me interested in the science of memory. Making flashcards by hand took time, so I put my four rules into Anki Workshop.','学语言让我迷上了学习科学。以前我每天手动整理错题，后来把自己用得最顺手的四个习惯写进了 Anki 小工坊。')}</p>
+    <p>${t('Four habits shape the tools I use to study.','这四个学习习惯，也成了我设计工具的原则。')}</p>
     <dl class="principles">
       ${[
        [t('One idea','最小信息量'),t('Split a long explanation into small cards.','一张卡只放一个知识点。长答案拆成几张。')],
@@ -98,22 +113,28 @@ export function background({t}){
       ].map(([title,detail])=>`<div><dt>${title}</dt><dd>${detail}</dd></div>`).join('')}
     </dl>
     ${demoLink('anki',t('Try a flashcard','试一张问答卡'))}
+    <details class="early"><summary>${t('My first experiments','最早的尝试')}</summary>
+     <p>${t('I started with GPT and a game of Minesweeper, then tried DingTalk automation and automated check-ins. With Cursor I began building complete study tools.','从用 GPT 试着重建扫雷，到钉钉自动化、自动打卡，再到用 Cursor 写学习软件，我慢慢学会了把一个想法做完整。')}</p>
+    </details>
    </div>
    <dl class="results">${results.map(([value,label])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
  </section>
  <section class="shell film" id="film" aria-labelledby="film-title">
-   <div><h2 id="film-title">${t('I also edit films.','我也剪片子。')}</h2>
-    <p>${t('Editing taught me to notice half a second. I use that sense of timing when I design how a page moves.','剪辑、调色、做特效，让我对半秒的差别很敏感。做网页时，我也会想，画面该什么时候动，又该在哪里停。')}</p>
+   <div><h2 id="film-title">${t('I also work in film.','我也做影像。')}</h2>
+    <p>${t('Half a second changes the feel of a cut. I bring that sense of timing to the way a page moves.','剪辑时，半秒就能改变一个镜头的意味。我把这种节奏感带进了网页交互。')}</p>
     <a href="${assets}/work/cue-workspace.webp" target="_blank" rel="noopener noreferrer" class="editor-still">${photo('cue-workspace',t('Cue Between, with a shot from my silent short. Open full size.','句间工具里的无声短片《过岬》，打开实图。'))}</a>
-    <a class="text-link" href="#cue-between">${t('See my subtitle editor','看我的字幕工具')} ${icon('down',18)}</a></div>
+    <div class="film-cut">
+     <div class="editor-control js"${footage('cue-between',t)}>${reelButton(t)}<span class="take sr-only"></span></div>
+     <a class="text-link" href="#cue-between">${t('See my subtitle editor','看我的字幕工具')} ${icon('down',18)}</a>
+    </div></div>
    ${evidence(t)}
  </section>`
 }
 export function collaboration({t}){
  const steps=[
-  [t('A clear scope','范围说清楚'),t('We decide what your visitor should be able to do. I write down the pages, features and what we’ll check together.','先聊清楚访客来这里要做什么。我会把页面、功能和验收方式写下来，一起确认。'),link(github+'/rancho-portfolio',t('See how I test my site','看本站源码与测试'))],
-  [t('A working preview, early','尽早让你试到'),t('I use AI for repetitive work so I can get a working page in your hands early. Try it on your phone and see what needs to change.','我用 AI 处理重复工作，先把最重要的一页跑起来。你能尽早在手机上点开、试用、提意见。'),demoLink('vocabulary',t('Try the slide maker','试试课件生成器'))],
-  [t('You talk to me','直接和我沟通'),t('Send a sentence or a screenshot. I’ll show you the change, explain the trade-off and agree on the next step with you.','一句话、一张截图，都能把问题讲明白。我把改动做给你看，再一起决定下一步。'),link('https://ranchoniceguy.github.io/opaque-frame/docs/walkthrough.mp4',t('Watch a walkthrough','看一段操作说明'))]
+  [t('Clear scope','清晰'),t('We agree on what visitors should be able to do and how we’ll test it.','先说清访客要做什么、我来做什么、我们怎么验收。'),link(github+'/rancho-portfolio',t('See how I test my site','看本站源码与测试'))],
+  [t('Early previews','迅速'),t('I use AI for repetitive tasks so you can try a working page on your phone early.','我用 AI 加快重复工作，尽早给你一个能在手机上试的页面。'),demoLink('vocabulary',t('Try the slide maker','试试课件生成器'))],
+  [t('Direct handoff','可靠'),t('You work directly with me. I walk you through the site and show you how to keep it up to date.','你直接和我沟通。交付时，我会带你走一遍关键流程，讲清以后怎么更新。'),link('https://ranchoniceguy.github.io/opaque-frame/docs/walkthrough.mp4',t('Watch a walkthrough','看一段操作说明'))]
  ]
  return `<section class="shell approach" id="process" aria-labelledby="approach-label">
     <h2 id="approach-label">${t('Working <em>together.</em>','一起做个网站。')}</h2>
@@ -168,7 +189,7 @@ export function contact({t}){
  return `<footer id="links" class="shell footer" aria-labelledby="contact-title">
   <div class="invitation">
     <h2 id="contact-title">${t('Contact <em>me.</em>','联系我。')}</h2>
-    <p>${t('What should your website do? Send me an idea or a reference on social media. We can start there.','想做一个怎样的网站？在下面的社交平台给我发个想法，或一张喜欢的参考图，我们就从这里聊起。')}</p>
+    <p>${t('Have a website in mind? Send me a note on social media.','有个网站想法？在下面的社交平台找我，一起做出来。')}</p>
     <button type="button" class="meeting" disabled aria-describedby="booking-note">${t('Book a Call','预约沟通')} ${icon('diagonal',32)}</button>
     <small id="booking-note">${t('Call booking is not open yet.','暂未开放预约')}</small>
   </div>
@@ -184,6 +205,8 @@ export function contact({t}){
    <div class="built">${[['html5','HTML5'],['css','CSS'],['git','Git']].map(([img,title])=>`<img loading="lazy" width="19" height="19" src="${assets}/logos/${img}.svg" alt="${title}">`).join('')}</div>
    <details><summary>${t('Credits','标志与许可')}</summary>
    <p>${t(`${git} by Jason Long and ${html} by W3C are used unchanged under ${cc}. Git and its logo are marks of Software Freedom Conservancy, Inc. CSS logo by ${css}. Kuaishou mark from ${ks}. Other marks belong to their respective owners. No endorsement is implied.`,`${git}由 Jason Long 设计，${html}由 W3C 提供，均按 ${cc} 原样使用。Git 名称与标志归 Software Freedom Conservancy, Inc. 所有。CSS 标志来自 ${css}，快手标志来自${ks}。其他标志归各权利人所有，仅用于辨识技术及个人主页。`)}
+    ${t('DaVinci Resolve app icon by Blackmagic Design, resized from','DaVinci Resolve 软件图标归 Blackmagic Design 所有，等比缩放自')} ${link('https://commons.wikimedia.org/wiki/File:DaVinci_Resolve_Studio.png','Wikimedia Commons')} · ${link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0')}.
+    ${t('The two prints in my story are AI-generated illustrations.','个人经历中的两幅装饰插画由 AI 生成。')}
     <a href="${assets}/fonts/OFL.txt">Manrope · OFL</a> <a href="${assets}/fonts/instrument-OFL.txt">Instrument Serif · OFL</a> ${link('https://gsap.com/community/standard-license/','GSAP')}</p></details>
    <a class="top" href="#top">${t('Back to top','回到顶部')} ${icon('up',18)}</a></div>
  </footer>`

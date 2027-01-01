@@ -133,3 +133,30 @@ test('产品实图和本站演示分开，实图只可引用已列明的应用�
     }
   }
 })
+
+test('只有真实操作片段进入精选展廊，首页不提前下载，产品原图仍独立可用',()=>{
+ for(const [i,doc]of documents.entries()){
+   const gallery=doc.split('class="gallery-zone"')[1].split('class="film-tools')[0]
+   const reels=[...gallery.matchAll(/data-reel="\/rancho\/assets\/reels\/(\w+)\.webp" data-take="([^"]+)"/g)]
+   assert.deepEqual(reels.map(m=>m[1]),['opaque',i?'ankien':'anki','cue','exam','widgets','jap'])
+   assert.match(reels[3][2],/CSA/)
+   assert.match(reels[4][2],/等待|pauses cut/)
+   for(const [,key]of reels)assert.equal(routes.get('/rancho/assets/reels/'+key+'.webp'),'assets/reels/'+key+'.webp')
+   assert.equal(doc.match(/(?:src|href)="[^"]+\/reels\//g),null)
+   assert.equal(doc.match(/<img[^>]*data-plate=/g).length,2)
+   assert.equal(gallery.match(/\/plates\//g),null)
+   assert.ok(gallery.includes('class="original-file"'))
+ }
+})
+test('本机研究集、认证图标来源和旧站公开证书相互区分',()=>{
+ for(const doc of documents){
+   assert.match(doc,/308/)
+   assert.match(doc,/46/)
+   assert.match(doc,/local research dataset|本地研究集/)
+   assert.doesNotMatch(doc,/33,?333|102,?412/)
+   assert.match(doc,/class="resolve-mark" alt="" src="\/rancho\/assets\/logos\/resolve\.png"/)
+   assert.ok(doc.includes('https://commons.wikimedia.org/wiki/File:DaVinci_Resolve_Studio.png'))
+   assert.ok(doc.includes('https://creativecommons.org/licenses/by-sa/4.0/'))
+   for(const key of ['color','edit','fusion'])assert.ok(hrefs(doc).includes(origin+'/images/certs/'+key+'.png'))
+ }
+})

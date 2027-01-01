@@ -44,8 +44,8 @@ export function sourceProjects({t}){
          '按用途、状态或技术栈筛选 10 个公开作品。中英文目录里列出了运行环境，也能直接找到工具、发布页和源码。'),
        t('Download project index (ZIP)','下载作品目录（ZIP）'))}
      ${catalog('awesome-vibe-coding','Awesome Vibe Coding',
-       t('Browse 185 repositories by task and export a Markdown shortlist. I tested specific features in 10 projects and checked the docs for 171. The other 4 are for reference pending license review.',
-         '按任务查找 185 个仓库，把收藏导出为 Markdown。10 项局部实测，171 项核对了上游说明，4 项许可待核，仅供查阅。'),
+       t('Browse 185 repositories across 13 categories and export a Markdown shortlist. I tested specific features in 10 projects and checked the docs for 171. The other 4 are for reference pending license review.',
+         '从 13 个领域查找 185 个仓库，把收藏导出为 Markdown。10 项局部实测，171 项核对了上游说明，4 项许可待核，仅供查阅。'),
        t('Download resource guide (ZIP)','下载资源目录（ZIP）'))}
      <li>
       <h3>${link(github+'/rancho-portfolio',t('How I built this site','这个网站是怎么做的'))}</h3>
@@ -87,9 +87,38 @@ export function header({t}){
 }
 export const demoLink=(id,label,cls='try')=>`<a class="${cls}" href="#project-${id}" data-open="${id}">${label} ${icon('arrow',18)}</a>`
 
+// UI recordings are separate from both the source screenshots and the site’s interactive examples.
+export function footage(id,t){
+ const match=[t('ankien','anki'),t('Match three pairs in the public template','公开模板中完成三组配对')]
+ const clip={
+   'opaque-frame':['opaque',t('Mask a field, resize it and change its colour','遮挡票面信息，调整大小与颜色')],
+   anki:match,templates:match,
+   'cue-between':['cue',t('Retime subtitles with two anchors','用双锚点调整字幕时间')],
+   exam:['exam',t('Flag and review · Public CSA sample, run locally','标记与复查 · 公开 CSA 样题，本机运行')],
+   widgets:['widgets',t('Browse the library · Loading pauses cut','浏览组件室 · 已略去加载等待')],
+   vocabulary:['jap',t('JAP_to_ppt · Toggle meanings in the live preview','JAP_to_ppt · 在原站预览中切换释义')]
+ }[id]
+ return clip?` data-reel="${assets}/reels/${clip[0]}.webp" data-take="${escapeText(clip[1])}"`:''
+}
+
+export function reelButton(t){
+ return `<button class="play-control" type="button"><span aria-hidden="true" class="play-state">${icon('play',16)}${icon('pause',16)}</span>
+ <span class="play-label">${t('Play recording','播放实录')}</span></button>`
+}
+
 export function projectShots(p,t){
  const keys=sourceImages[p.id]
  if(!keys)return ''
+ const steps={
+  anki:t(['Early editor','Overview','Multiple choice','Vocabulary'],['早期工作台','产品介绍','选择题','词汇卡']),
+  exam:t(['Answer a question','Review another sample'],['作答','另一组题的复盘']),
+  converter:t(['Choose a format','Task queue'],['选择格式','转换队列']),
+  calc:t(['Model picker'],['机型选择']),
+  widgets:t(['Public library','Local build'],['公开组件','本机版']),
+  vocabulary:t(['JAP_to_ppt'],['JAP_to_ppt']),
+  templates:t(['Multiple choice','Q&A','Vocabulary'],['选择题','问答卡','词汇卡'])
+ }[p.id]
+ const reel=footage(p.id,t)
  const note={
    anki:t('Anki Workshop and sample cards. The current editor may differ from these earlier screens.','Anki 小工坊与示例卡片。部分画面来自早期工作台，以实际工具为准。'),
    exam:t('Local test build with my own practice questions. Independent of College Board.','本机候选版实图，题目为自编示例，与 College Board 无关。'),
@@ -100,7 +129,8 @@ export function projectShots(p,t){
    templates:t('Examples from LC Learning. The 11-template source collection uses CC BY 4.0.','LC Learning 模板示例。11 套源码选集按 CC BY 4.0 授权。')
  }
  return `<section class="real-shots"><h3>${t('Product screenshots','产品实图')}</h3><p>${note[p.id]}</p>
- <div class="capture-list">${keys.map((k,i)=>`<a href="${assets}/work/${k}.webp" target="_blank" rel="noopener noreferrer">${photo(k,p.title+t(' screenshot ',' 实图 ')+(i+1))}</a>`).join('')}</div></section>`
+ ${reel?`<div class="case-take" hidden>${reelButton(t)}<span class="take"></span></div>`:''}
+ <div class="capture-list"${reel}>${keys.map((k,i)=>`<a data-step="${escapeText(steps[i])}" href="${assets}/work/${k}.webp" target="_blank" rel="noopener noreferrer">${photo(k,p.title+' · '+steps[i])}</a>`).join('')}</div></section>`
 }
 export function catalog({t,projects}){
  const meta={anki:'Web',exam:'macOS',calc:'macOS',clock:'macOS',atlas:'Web',converter:'macOS',widgets:'Web',templates:'Anki',vocabulary:'Web'}

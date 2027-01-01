@@ -56,7 +56,7 @@ for(const [name,data] of raw){
   if(name.endsWith('.html')){
     const html=body.toString()
     if(html.includes('undefined')||!html.includes('lang="'))throw Error('内容错误 '+name)
-    for(const match of html.matchAll(/(?:src|href|data-full|data-shot)="(\/[^"#?]+)/g)){
+    for(const match of html.matchAll(/(?:src|href|data-full|data-shot|data-plate|data-reel)="(\/[^"#?]+)/g)){
       if(!routes.has(match[1]))throw Error('链接不在清单中 '+match[1])
     }
   }

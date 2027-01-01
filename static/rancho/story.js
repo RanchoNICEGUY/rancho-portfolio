@@ -74,7 +74,7 @@ function enableCertificates(signal){
 
 const root=document.documentElement
 const isQuiet=()=>root.classList.contains('motion-off')
-const on=(signal,el,type,fn)=>el.addEventListener(type,fn,{signal})
+const on=(signal,el,type,fn)=>el.addEventListener(type,fn,el===signal?{once:true}:{signal})
 const clamp=(min,max,x)=>Math.max(min,Math.min(max,x))
 const sizes=()=>matchMedia('(min-width: 900px) and (min-height: 540px)').matches
 
@@ -165,6 +165,7 @@ function makeJourney(signal){
  let scope,large
  function release(){
    scope?.revert()
+   for(const tip of all('.stylus'))tip.style.removeProperty('transform')
    stack.classList.remove('in-use')
    query('.journey').classList.remove('has-stack')
    for(const [i,scene] of media.entries())moments[i].append(scene)
@@ -202,9 +203,19 @@ function makeJourney(signal){
        }else{
          tween.fromTo(scene,{yPercent:11,scale:.91},{yPercent:-3,scale:1,duration:1,ease:'power1.out'},0)
        }
-       if(i===0){
-         tween.fromTo(scene.querySelector('path'),{strokeDashoffset:1,strokeDasharray:1},{strokeDashoffset:0,duration:.42},.11)
-         tween.fromTo(scene.querySelector('.age-photo'),{rotation:-16,xPercent:32},{rotation:5,xPercent:-8,duration:.76},.06)
+       const trace=scene.querySelector('.trace')
+       if(trace){
+         // The paper remains intact. A separate drawing tool follows the engraved register.
+         const needle=scene.querySelector('.stylus'),guide={progress:0},length=trace.getTotalLength()
+         function move(){
+           const point=trace.getPointAtLength(length*guide.progress)
+           needle.style.transform=`translate(${point.x}px,${point.y}px)`
+         }
+         move()
+         tween.fromTo(trace,{strokeDashoffset:1,strokeDasharray:'1 1'},{strokeDashoffset:0,duration:.65,ease:'power1.inOut'},.16)
+         tween.to(guide,{progress:1,duration:.65,ease:'power1.inOut',onUpdate:move},.16)
+         tween.fromTo(needle.lastElementChild,{attr:{r:11},opacity:1},
+           {attr:{r:32},opacity:0,repeat:2,duration:.215,ease:'power1.out'},.16)
        }else{
          tween.fromTo(scene.querySelector('.near'),{xPercent:10,yPercent:16,rotation:3},
            {xPercent:-3,yPercent:-9,rotation:-1,duration:speed,ease:'none'},0)
@@ -297,7 +308,25 @@ function previewIndex(signal){
  on(signal,signal,'abort',()=>gsap.killTweensOf(ghost))
 }
 
+// Observe the text column. The desktop plates share one sticky container.
+function loadPrints(signal){
+ const images=all('[data-plate]')
+ function reveal(img){
+   if(!img.hasAttribute('src'))img.src=img.dataset.plate
+ }
+ if(!window.IntersectionObserver){images.forEach(reveal);return}
+ const targets=new Map(images.map(img=>[img.closest('.moment'),img]))
+ const observer=new IntersectionObserver(entries=>{
+   for(const entry of entries)if(entry.isIntersecting){
+     reveal(targets.get(entry.target))
+     observer.unobserve(entry.target)
+   }
+ },{rootMargin:'5% 0px'})
+ targets.forEach((_,item)=>observer.observe(item))
+ signal.addEventListener('abort',()=>observer.disconnect(),{once:true})
+}
 export function setupStory(signal,initial={}){
+ loadPrints(signal)
  const media=matchMedia('(prefers-reduced-motion: reduce)')
  const pause=query('[data-pause]')
  const {gsap,ScrollTrigger}=window
@@ -337,6 +366,7 @@ export function setupStory(signal,initial={}){
  on(signal,pause,'click',()=>{paused=!paused;update()})
  on(signal,media,'change',update)
  const refresh=()=>{if(!signal.aborted)ScrollTrigger?.refresh()}
+ on(signal,query('.early'),'toggle',refresh)
  document.fonts.ready.then(refresh)
  return {state:()=>({paused,role:identity?.state(),study:study()}),refresh}
 }

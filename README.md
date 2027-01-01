@@ -2,7 +2,7 @@
 
 [中文版](https://www.lanche.website/rancho/zh) · [English](https://www.lanche.website/rancho/en) · [公开作品目录](https://github.com/RanchoNICEGUY/rancho-projects) · [素材与许可](NOTICES.md)
 
-我为个人和小团队做网站。这个站从我的第一段代码开始，讲我怎样把学语言、整理错题和剪视频时碰到的问题做成工具。作品精选里可以看实际界面，项目索引里可以动手试九个交互示例。
+我为个人和小团队做网站。这个站讲述我从学习、设计产品到 16 岁独立创业的经历。作品精选里有六款产品的实际操作，项目索引里可以试用九个专为本站编写的交互示例。
 
 ## 在本机运行
 
@@ -19,6 +19,7 @@ npm run dev
 
 - 首屏的暂停键可以关闭身份轮换和滚动动效。跟随系统「减少动态效果」时，经历中的图片与文字直接相邻，作品可用前后按钮、方向键和横向手势切换。
 - [作品精选](https://www.lanche.website/rancho/zh#work)随浏览器纵向滚动推进，向上滑可回看。点击画面能看原图、对照两种工作状态，或在新标签页打开。触屏可在原尺寸画面内拖动。
+- 停在一件作品上，实录会播放一次。可以暂停、继续、重播或放大查看。暂停后其余作品改为手动播放。系统减动效或浏览器报告节省流量时，仅在点击后加载实录。
 - [九个演示](https://www.lanche.website/rancho/zh#catalog)展示制卡、练题、函数绘图、时钟、院校比较、图片转换、计时、模板和课件导出。例如[日语词汇课件](https://www.lanche.website/rancho/zh#project-vocabulary)能把词表保存为一词一页的 PPTX。
 - 图像转换和课件导出在浏览器内完成。词表保存在本次演示的内存里，关闭作品或切换语言会重置。网站只在本地保存浅色或深色主题偏好。
 - [联系我](https://www.lanche.website/rancho/zh#links)列出我使用的社交平台。通话预约暂未开放。Anki 产品支持邮箱与企业微信仅用于产品帮助。
@@ -32,6 +33,7 @@ npm run dev
 | `src/exhibition.mjs`、`src/content.mjs` | 六件精选作品、九个演示的资料及真实入口 |
 | `static/rancho/story.js` | 身份切换、沿成长线滚动、图片细节和动效偏好 |
 | `static/rancho/stage.js` | 原创曲面投影、WebGL、Canvas 2D 后备绘制、静态图片与大图查看 |
+| `static/rancho/playback.js` | 按实际时间戳合成操作实录、调整特写取景、控制播放和查看原图 |
 | `static/rancho/demos/` | 按需加载的浏览器演示 |
 | `src/manifest.mjs`、`scripts/build.mjs` | 文件清单、固定依赖、版本化构建 |
 | `publication/` | 本机构建输出，未纳入 Git |
@@ -49,12 +51,14 @@ npm run build
 npm test
 npm run check:ui
 npm run check:motion
+npm run check:reels
 ```
 
 浏览器检查使用 Playwright Chromium 或本机 Chrome。可通过 `BROWSER_PATH` 指定可执行文件。缺少浏览器时，可执行 `npx playwright install chromium`。设置 `RANCHO_EVIDENCE` 为输出目录可保存检查记录和画面。默认验证在本机临时端口完成。
 
 - 单元测试覆盖双语链接、许可说明、可访问的静态内容、构建与端点、练习题状态、导出文件和分享元数据。
 - `check:ui` 实际操作九个演示，验证图片和演示文稿下载、暂停、语言切换、键盘焦点、脚本延迟时的首屏稳定性、无脚本导航，并用 axe-core 检查 WCAG 相关规则。
+- `check:reels` 实际播放中英实录，检查首屏请求、减少动态效果、暂停与恢复、图像放大和产品详情。建议另行回放或在浏览器复看每个取景范围。
 - `check:motion` 在桌面和触屏模拟视口核对滚动方向、投影、手势、原图载入及系统偏好切换。动效是否自然、文案与作品能否看清，仍需回放实录判断。
 - 更新分享图时先构建，再运行 `node scripts/share.mjs`，检查两张 1200 × 630 的 PNG，最后重新构建。生成器只使用本仓库的真实头像、标题、字体和项目界面。
 

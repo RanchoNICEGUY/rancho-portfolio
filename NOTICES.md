@@ -24,13 +24,26 @@
 
 ## 演示内容
 
-- [AP Exam Room v1.1.0](https://github.com/RanchoNICEGUY/ap-exam-room/releases/tag/v1.1.0) 的三套公开演示（demo_calc_bc、demo_stats、demo_csa）可从作品链接访问。本站使用另外编写的九道原创练习题，无原项目题库、试卷、第三方引擎或官方试题。本项目与 College Board 无隶属关系。
+- [AP Exam Room v1.1.0](https://github.com/RanchoNICEGUY/ap-exam-room/releases/tag/v1.1.0) 的三套公开演示（demo_calc_bc、demo_stats、demo_csa）可从作品链接访问。本站的网页交互示例使用另外编写的九道原创练习题，无原项目题库、试卷、第三方引擎或官方试题。本项目与 College Board 无隶属关系。
 - [日语词汇幻灯片](https://github.com/RanchoNICEGUY/JAP_to_ppt) 链接到完整网页工具和项目来源。本站的 Office Open XML 打包及导出器独立实现，不含原项目文件、外部脚本或课件。
 - [Nice Clock](https://github.com/RanchoNICEGUY/Nice-clock) 的时钟构思源自 elN4ch0 与 Arglin 在 Desmos 创作的 Clock in a Clock。此处用相邻方格边界独立绘制，不包含原生 Swift 项目代码或原公式。交互版读取访客设备时间。
 - [RealCalc v1.0.0](https://github.com/RanchoNICEGUY/RealCalc/releases/tag/v1.0.0) 面向 Apple Silicon 与 macOS 15 或以上版本，需自备合法 ROM。网页互动示例只提供独立函数绘图，不包含模拟器、固件或按键音。
-- [句间](https://github.com/RanchoNICEGUY/cue-between)与[遮页](https://github.com/RanchoNICEGUY/opaque-frame)展示真实工具界面，并提供使用、说明短片和源码入口。短片由原项目托管。
-- 原站公开的调色、剪辑和特效合成证书按需打开。证书图像及签发方标志未随源码再分发。DaVinci Resolve 是 Blackmagic Design 的产品。
+- [句间](https://github.com/RanchoNICEGUY/cue-between)与[遮页](https://github.com/RanchoNICEGUY/opaque-frame)展示真实工具界面，并提供使用、说明短片和源码入口。完整操作短片由原项目托管。
+- 原站公开的调色、剪辑和特效合成证书按需打开。证书原件按需加载，源码中不含证书文件。DaVinci Resolve 属于 Blackmagic Design。
 - 组件室中的组件归各作者所有，使用条件请查阅相应条目。LC Learning 的 11 套原创模板选集按 CC BY 4.0 提供，站内模板展厅另列 15 套，适用各自的许可。
+
+## 影像与插图
+
+- `logos/resolve.png` 是 Blackmagic Design 的 DaVinci Resolve 软件图标。对照 [Blackmagic Design 媒体中心的原图](https://www.blackmagicdesign.com/media/images/davinci-resolve-logo-square)，本站采用 [Wikimedia Commons 的同款图标](https://commons.wikimedia.org/wiki/File:DaVinci_Resolve_Studio.png)，等比缩至 128 像素并去除 EXIF。该图标依原文件标示的 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 许可共享。商标仍归原权利人所有，图标仅指明证书对应的软件，未表示品牌背书。
+- `plates/fold.webp` 和 `plates/tide.webp` 为本站创作的两幅 AI 辅助抽象插画，仅用于个人叙事中的纸面和线条，均未用于产品画面。`work/` 的静态截图和 `reels/` 的静音实录均来自实际程序。实录用 WebP 封装，裁切、压缩和播放时的镜头移动仅调整取景。
+
+- [遮页](https://github.com/RanchoNICEGUY/opaque-frame/blob/main/NOTICE.md)使用虚构票根，[句间](https://github.com/RanchoNICEGUY/cue-between/blob/main/NOTICE.md)使用原创无声样片《过岬》，[日语词汇课件](https://github.com/RanchoNICEGUY/JAP_to_ppt/blob/b5783e201528fb45ce67448f9bf9ce35dbf1a704/NOTICE.md)使用自带示例词。三款工具均保留原项目权利，本站展示未授予通用再分发许可。
+- [LC Learning 模板展厅](https://www.lanche.website/templates)的中英文配对题和[组件室](https://widgets.lanche.website/)的 Lan Che Studio「今日进度」均标为 MIT。组件室实录已剪去加载等待，其他组件权利归各自作者所有。
+- [AP Exam Room](https://github.com/RanchoNICEGUY/ap-exam-room/tree/1bc019df244c209922ac2cba035bcba926a1d257) 的实录来自本机运行的公开源码与原创 demo_csa 样题，画面截至交卷前。两张中文截图来自另一版本的本机候选。网页互动示例的九道练习题另行编写。本项目与 College Board 无隶属关系。
+
+- Opaque Frame uses a fictional ticket, Cue Between features its original silent film 《过岬》, and JAP_to_ppt uses its own sample vocabulary. These projects retain their original terms. No general redistribution license is granted for the recordings.
+- LC Learning’s Chinese and English matching templates and Lan Che Studio’s “Today” widget are marked MIT in their respective galleries. Loading pauses were cut from the Widget Studio recording. Other widgets belong to their creators.
+- AP Exam Room was recorded from a local build of the public source running its original demo_csa sample. The clip ends before submission. The Chinese screenshots show a separate local build. The nine exercises in the interactive demo were written separately. This project is independent of College Board.
 
 ## 开发工具
 

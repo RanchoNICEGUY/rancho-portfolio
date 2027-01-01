@@ -19,7 +19,7 @@ function mount(initial={}) {
   const viewer=get('#viewer'), body=get('#case-content')
   const nav=get('#nav'), menu=get('.menu-btn'), theme=get('[data-theme-toggle]')
   const templates=new Map([...document.querySelectorAll('template[data-id]')].map(t=>[t.dataset.id,t]))
-  let active,returnTo,unmountDemo,bookmark,switching=false
+  let active,returnTo,unmountDemo,unmountShots,bookmark,switching=false
   const routeLang=()=>location.pathname===prefix+'/en'?'en':'zh'
   // 静态文章在入口脚本不可用时提供真实锚点。交互就绪后由弹窗接管。
   get('.fallback')?.remove()
@@ -27,6 +27,25 @@ function mount(initial={}) {
   root.classList.add('ready')
   const story=setupStory(signal,initial.story)
   const stage=setupStage(signal,initial.stage)
+  // Keep the original image and its link intact even without the player.
+  const shot=get('.editor-still'),control=get('.editor-control')
+  const play=control.querySelector('button')
+  play.addEventListener('click',async()=>{
+    play.disabled=true
+    try{
+      const {player}=await import('./playback.js')
+      if(signal.aborted)return
+      const clip=player({source:control,button:play,poster:shot.querySelector('img'),paint:frame=>{
+        if(!frame)shot.querySelector('canvas')?.remove()
+        else if(!frame.isConnected)shot.append(frame)
+      }})
+      const visibility=new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)clip.pause()})
+      visibility.observe(shot)
+      signal.addEventListener('abort',()=>{visibility.disconnect();clip.dispose()},{once:true})
+      play.disabled=false
+      clip.begin()
+    }catch{control.hidden=true}
+  },{signal,once:true})
   const saveTheme=dark=>{
     root.classList.add('recoloring')
     root.dataset.theme=dark?'dark':'light'
@@ -75,6 +94,7 @@ function mount(initial={}) {
   function openCase(id,trigger) {
     if(!templates.has(id)||active===id)return
     unmountDemo?.()
+    unmountShots?.()
     active=id
     returnTo=trigger||findOrigin(id,initial.origin||history.state?.source)||get(`.work-row[data-open="${id}"]`)
     initial.origin=null
@@ -83,6 +103,10 @@ function mount(initial={}) {
     body.querySelector('[data-title]').id='project-title'
     unmountDemo=showDemo(body.querySelector('[data-demo]'),lang)
     if(!viewer.open)viewer.showModal()
+    const photos=body.querySelector('.capture-list')
+    if(photos)import('./playback.js').then(({details})=>{
+      if(!signal.aborted&&viewer.open&&photos.isConnected)unmountShots=details(photos,lang)
+    }).catch(()=>{})
     viewer.scrollTop=0
     stage.refresh()
     if(!reduce.matches&&!root.classList.contains('motion-off')&&trigger&&!trigger.matches(':focus-visible')) {
@@ -92,6 +116,8 @@ function mount(initial={}) {
   function closeCase(focus=true) {
     if(!active)return
     unmountDemo?.()
+    unmountShots?.()
+    unmountShots=null
     active=null
     if(viewer.open)viewer.close()
     body.replaceChildren()
@@ -244,6 +270,7 @@ function mount(initial={}) {
   }
   teardown=()=>{
     controller.abort()
+    unmountShots?.()
     unmountDemo?.()
     if(viewer.open)viewer.close()
   }

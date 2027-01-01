@@ -203,7 +203,7 @@ async function journey(lang,mobile){
       assert.ok((await page.locator('[data-feature="'+id+'"] .actions a').count())>=2)
     }
     row.images=await page.evaluate(async()=>{
-      const urls=new Set([...document.querySelectorAll('img'),...[...document.querySelectorAll('template[data-id]')].flatMap(t=>[...t.content.querySelectorAll('img')])].map(img=>new URL(img.getAttribute('src'),location.href).href))
+      const urls=new Set([...document.querySelectorAll('img'),...[...document.querySelectorAll('template[data-id]')].flatMap(t=>[...t.content.querySelectorAll('img')])].map(img=>new URL(img.getAttribute('src')||img.dataset.plate,location.href).href))
       return Promise.all([...urls].map(async src=>{
         const img=new Image()
         img.src=src
@@ -214,7 +214,9 @@ async function journey(lang,mobile){
     })
     for(const [url,w,h,revision] of row.images)assert.ok(routes.has(url)&&w>0&&h>0&&revision===row.revision,url)
     assert.equal(row.images.filter(([url])=>url.startsWith(prefix+'/assets/work/')).length,19)
-    assert.equal(row.images.length,42)
+    assert.equal(row.images.length,45)
+    assert.equal(row.images.filter(([url])=>url.includes('/plates/')).length,2)
+    assert.ok(row.images.some(([url,w,h])=>url.endsWith('/logos/resolve.png')&&w===128&&h===128))
     const studyBefore=(await page.locator('#learning').boundingBox()).y
     await page.emulateMedia({reducedMotion:'reduce'})
     await page.locator('html.motion-off').waitFor()

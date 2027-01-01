@@ -55,7 +55,7 @@ export function makeContent(lang) {
       id: 'atlas',
       title: 'UniData Atlas',
       line: t('Compare universities on a map','在地图上对比院校'),
-      summary: t('Comparing universities meant switching between tabs. I brought the map, filters and comparison view together so the shortlist stays in sight.','比较院校时，我总得在一堆网页之间切换。我把地图、筛选条件和对比栏放在同一处，调整范围时也能看到候选学校。'),
+      summary: t('My local research dataset covers 308 institutions in 46 countries and regions. I built a map with filters and a comparison view to explore it. The example below uses fictional campuses.','我的本地研究集收录了 46 个国家和地区的 308 所院校。我把地图、筛选和院校对比放到一起，方便探索这些数据。下方用虚构院校演示。'),
       stack: 'TypeScript · React · MapLibre · DuckDB',
       kind: t('Local project','本地项目'),
       demo: t('Compare sample campuses','比较示例院校'),

@@ -24,11 +24,21 @@
 .milestone-picture.in-use{display:block;position:sticky;top:14svh;height:72svh;align-self:start;perspective:1300px}
 .milestone-scene{position:relative;aspect-ratio:1.25;width:100%;margin:auto;isolation:isolate}
 .in-use .milestone-scene{position:absolute;inset:0;max-width:82svh}
-.beginnings{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;isolation:isolate;container-type:inline-size}
-.age-num{font-size:62cqi;letter-spacing:-.11em;line-height:1.15;padding-right:.11em;font-weight:650;transform:translate(-3%,-4%)}
-.age-note{position:absolute;right:5%;bottom:12%;font-size:4cqi;font-weight:620;color:var(--blue)}
-.age-photo{position:absolute;width:20%;aspect-ratio:1;right:6%;top:6%;border-radius:50%;overflow:hidden}
-.beginnings svg{position:absolute;inset:3% 0 0;width:100%;height:100%;z-index:-1;color:var(--blue)}
+.print{position:absolute;inset:0;aspect-ratio:96/65;margin:auto;max-height:100%;width:100%;color:var(--quiet)}
+.print img{position:absolute;inset:3.85% 3.125%;width:93.75%;height:92.3%;background:#f4e6cd}
+.print .draft{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.trace,.stylus{stroke:#ff6829}
+.trace{stroke-linecap:round;opacity:.94}
+.stylus{fill:#ff6829}
+.stylus circle+circle{stroke:#e45317}
+.print-tide .stylus{transform:translate(947px,60px)}
+.print-fold .stylus{transform:translate(943px,26px)}
+.early{margin-top:16px;width:fit-content;color:var(--sub);font-size:15px}
+.early summary{width:fit-content;line-height:44px}
+.early p{font-size:15px;margin:6px 0 0;max-width:39ch}
+.proof-head{display:flex;align-items:center;gap:clamp(14px,1.5vw,26px)}
+.proof-head img{height:auto;flex:none;width:clamp(44px,5vw,74px)}
+.proof-head h3{line-height:1.24;letter-spacing:-.042em;font-size:clamp(20px,2.2vw,42px)}
 .study-images{position:absolute;inset:0;isolation:isolate}
 .study-image{
  position:absolute;height:auto;width:auto;max-width:93%;border:1px solid #13264a14;
@@ -37,7 +47,6 @@
 .study-image.distance{left:0;top:5%;width:87%}
 .study-image.near{bottom:7%;right:0;width:70%;box-shadow:0 16px 60px #12162412}
 .notes-planes .near{width:78%}
-.today-planes .near{width:74%}
 .practice,.film,.workshop,.resource-pair{
  border-top:1px solid var(--rule);display:grid;grid-template-columns:45% 49%;gap:6%;align-items:center;
  padding-block:clamp(76px,9vw,160px)

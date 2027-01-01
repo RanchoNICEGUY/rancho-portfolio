@@ -6,6 +6,8 @@ export const packages=new Map([
   ['fonts/instrument-OFL.txt','@fontsource/instrument-serif/LICENSE']
 ])
 export const expected=new Set([
+  'playback.js',...['anki','ankien','opaque','cue','jap','exam','widgets'].map(n=>'reels/'+n+'.webp'),
+  'plates/fold.webp','plates/tide.webp','logos/resolve.png',
   'site.css','story.css','story.js','stage.js','details.css','app.js','demos.js',
   ...['converter','study','clock','vocabulary','calc','atlas'].flatMap(n=>['demos/'+n+'.js','demos/'+n+'.css']),
   'fonts/manrope-latin.woff2','fonts/OFL.txt','person/rancho.png','person/rancho.webp',

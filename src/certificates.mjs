@@ -1,4 +1,5 @@
 import {base} from './content.mjs'
+import {assets} from './profile.mjs'
 import {icon} from './parts.mjs'
 export function evidence(t) {
   const proofs=[
@@ -7,7 +8,10 @@ export function evidence(t) {
     ['fusion',t('Visual effects','特效合成'),'The Visual Effects Guide','M2 6h7v5H2zM14 14h8v5h-8zM9 8h7v6M6 11v6h8']
   ]
   return `<div class="proofs" id="certs">
-    <div class="proof-head"><h3>DaVinci Resolve 20</h3><p>${t('Blackmagic Design certification · October 26, 2026','Blackmagic Design 官方认证 · 2026 年 10 月 26 日')}</p></div>
+    <div class="proof-head">
+      <img class="resolve-mark" alt="" src="${assets}/logos/resolve.png" width="64" height="64" loading="lazy" fetchpriority="low" decoding="async">
+      <div><h3>DaVinci Resolve 20</h3><p>${t('Blackmagic Design certification · October 26, 2026','Blackmagic Design 官方认证 · 2026 年 10 月 26 日')}</p></div>
+    </div>
     <ul>${proofs.map(([slug,title,subtitle,path])=>`<li><a data-proof="${slug}" href="${base}/images/certs/${slug}.png" target="_blank" rel="noopener noreferrer">
       <svg class="seal" aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="${path}"/></svg>
       <span><strong>${title}</strong><span lang="en">${subtitle}</span></span>

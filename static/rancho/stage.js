@@ -26,6 +26,7 @@ void main(){
 function createGPU(canvas){
  const gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:false,stencil:false,powerPreference:'low-power'})
  if(!gl)return
+ let movie,liveTexture
  const program=gl.createProgram(),buffer=gl.createBuffer(),textures=new Map()
  function shader(kind,source){
    const stage=gl.createShader(kind)
@@ -53,20 +54,31 @@ function createGPU(canvas){
      gl.clear(gl.COLOR_BUFFER_BIT)
    },
    panel(img,mesh){
-     if(!textures.has(img)){
+     const dynamic=img instanceof HTMLCanvasElement
+     const existing=dynamic?liveTexture:textures.get(img)
+     if(!existing){
        const tex=gl.createTexture()
        gl.bindTexture(gl.TEXTURE_2D,tex)
        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
        for(const key of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,key,gl.LINEAR)
        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
-       textures.set(img,tex)
-     }else gl.bindTexture(gl.TEXTURE_2D,textures.get(img))
+       if(dynamic){liveTexture=tex;movie=img}
+       else textures.set(img,tex)
+     }else{
+       gl.bindTexture(gl.TEXTURE_2D,existing)
+       if(dynamic){
+         if(movie===img)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,img)
+         else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
+         movie=img
+       }
+     }
      gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.DYNAMIC_DRAW)
      gl.drawArrays(gl.TRIANGLE_STRIP,0,mesh.length/6)
    },
    stop(){
      for(const texture of textures.values())gl.deleteTexture(texture)
+     if(liveTexture)gl.deleteTexture(liveTexture)
      gl.deleteBuffer(buffer)
      gl.deleteProgram(program)
      textures.clear()
@@ -84,20 +96,21 @@ function create2D(canvas){
    },
    panel(img,mesh){
      const w=canvas.width/2,h=canvas.height/2
+     const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height
      for(let n=0;n<mesh.length-12;n+=12){
        const x=w*(1+mesh[n]/mesh[n+2])
        const right=w*(1+mesh[n+12]/mesh[n+14])
        if(x>=canvas.width||right<0)continue
        const top=h*(1-mesh[n+1]/mesh[n+2])
        const bottom=h*(1-mesh[n+7]/mesh[n+8])
-       const sx=mesh[n+3]*img.naturalWidth
-       const sw=(mesh[n+15]-mesh[n+3])*img.naturalWidth
+       const sx=mesh[n+3]*iw
+       const sw=(mesh[n+15]-mesh[n+3])*iw
        const start=Math.round(x),stop=Math.round(right)
        if(stop<=start)continue
        // Integer boundaries prevent double exposure on adjacent translucent slices.
        const srcScale=sw/(right-x)
        ctx.globalAlpha=mesh[n+5]
-       ctx.drawImage(img,sx+(start-x)*srcScale,0,(stop-start)*srcScale,img.naturalHeight,
+       ctx.drawImage(img,sx+(start-x)*srcScale,0,(stop-start)*srcScale,ih,
          start,top,stop-start,bottom-top)
      }
      ctx.globalAlpha=1
@@ -133,13 +146,108 @@ function strip(mesh,offset,geometry,pose){
    }
  }
 }
+// One visit plays at most one take per product. An explicit pause also
+// disables subsequent automatic starts. The page never captures the wheel.
+function booth(signal,on,surface,inspect,captions,draw,original,initial){
+ const control=one('.screen-control'),button=control.querySelector('button')
+ const seen=new Set(initial.seen)
+ let index=-1,player,screen,maker,timer,inView=false,manual=Boolean(initial.manual)
+ function paint(node){
+   screen=node
+   if(node&&original()){
+     if(node.parentNode!==inspect)inspect.prepend(node)
+   }else inspect.querySelector('canvas')?.remove()
+   draw()
+ }
+ function arm(){
+   clearTimeout(timer)
+   if(!inView||!player||seen.has(index)||manual||quiet()||document.hidden||
+     navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType))return
+   timer=setTimeout(()=>{
+     if(document.querySelector('dialog[open]')||document.hidden||!inView||quiet())return
+     const photo=captions[index].querySelector('.originals img')
+     if(!loaded(photo)){photo.addEventListener('load',arm,{once:true,signal});return}
+     seen.add(index)
+     player.begin()
+   },760)
+ }
+ function bind(){
+   player?.dispose()
+   player=null
+   if(!maker||index<0||signal.aborted)return
+   const source=captions[index].querySelector('.originals')
+   player=maker({source,button,paint,poster:source.querySelector('img'),engage:state=>{
+     seen.add(index)
+     clearTimeout(timer)
+     if(state===1||state===2)manual=true
+   }})
+   button.disabled=false
+   arm()
+ }
+ function pause(){
+   clearTimeout(timer)
+   player?.pause()
+ }
+ function setup(){
+   if(maker||button.disabled||signal.aborted)return
+   button.disabled=true
+   import('./playback.js').then(mod=>{
+     if(!signal.aborted){maker=mod.player;bind()}
+   }).catch(()=>{control.hidden=true})
+ }
+ const io=new IntersectionObserver(([entry])=>{
+   inView=entry.isIntersecting&&entry.intersectionRatio>=.62
+   if(inView){setup();arm()}
+   else pause()
+ },{threshold:[0,.62]})
+ io.observe(surface)
+ on(window,'scroll',()=>{if(inView)arm()},{passive:true})
+ on(document,'visibilitychange',()=>{if(!document.hidden)arm()})
+ on(document,'focusin',()=>{if(document.querySelector('dialog[open]'))pause()})
+ on(window,'portfolio-motion',arm)
+ on(signal,'abort',()=>{clearTimeout(timer);io.disconnect();player?.dispose()})
+ return {
+   pause,setup,
+   select(i){
+     index=i
+     control.querySelector('.take').textContent=captions[index].querySelector('.originals').dataset.take
+     bind()
+   },
+   state:()=>({seen:[...seen],manual}),frame:()=>screen
+ }
+}
+
 function closeups(signal,on,captions,button){
  const panel=one('.closeup'),frame=one('.shot-frame'),bar=one('.shot-tabs')
  const title=one('#shot-title'),actual=one('.actual-size'),file=one('.original-file')
- let position=0,shots=[]
+ const control=panel.querySelector('.take-bar')
+ let position=0,shots=[],recording,source,opener
+ function display(node){
+   if(node?.parentElement===frame)return
+   panel.classList.toggle('watching',Boolean(node))
+   if(!node)frame.querySelector('canvas')?.remove()
+   else if(node.parentElement!==frame)frame.append(node)
+   if(node)bar.classList.remove('has-rule')
+   else underline()
+   for(const [i,item] of [...bar.children].entries()){
+     if(item.matches('button'))item.setAttribute('aria-pressed',String(!node&&i===position))
+   }
+ }
+ function playOnDemand(){
+   const item=source
+   control.hidden=false
+   control.querySelector('.take').textContent=item.dataset.take
+   const trigger=control.querySelector('button')
+   trigger.disabled=true
+   import('./playback.js').then(({player})=>{
+     if(signal.aborted||item!==source||!panel.open)return
+     recording=player({source:item,button:trigger,paint:display,engage:()=>size(false)})
+     trigger.disabled=false
+   }).catch(()=>{control.hidden=true})
+ }
  function underline(){
    const current=bar.children[position]
-   if(!panel.open||!current||shots.length<2){bar.classList.remove('has-rule');return}
+   if(!panel.open||!current||shots.length<2||panel.classList.contains('watching')){bar.classList.remove('has-rule');return}
    bar.style.setProperty('--x',current.offsetLeft+'px')
    bar.style.setProperty('--y',(current.offsetTop+current.offsetHeight-2)+'px')
    bar.style.setProperty('--w',current.offsetWidth+'px')
@@ -157,10 +265,14 @@ function closeups(signal,on,captions,button){
      frame.scrollTop=Math.max(0,(frame.scrollHeight-frame.clientHeight)*.35)
    }
  }
- const toggle=()=>size(!frame.classList.contains('native'))
+ const toggle=()=>{
+   if(panel.classList.contains('watching'))control.querySelector('button').click()
+   else size(!frame.classList.contains('native'))
+ }
  on(actual,'click',toggle)
  on(frame,'click',toggle)
  function show(newPosition,animate=true){
+   recording?.rewind()
    const old=position
    position=(newPosition+shots.length)%shots.length
    const img=shots[position].cloneNode()
@@ -197,29 +309,33 @@ function closeups(signal,on,captions,button){
    bar.children[position].focus()
  })
  on(panel,'close',()=>{
+   source=null
+   recording?.dispose()
+   recording=null
    size(false)
    bar.classList.remove('has-rule')
    bar.replaceChildren()
    frame.replaceChildren()
-   if(button.isConnected)button.focus({preventScroll:true})
+   if(opener?.isConnected)opener.focus({preventScroll:true})
  })
- signal.addEventListener('abort',()=>{if(panel.open)panel.close()},{once:true})
- return idx=>{
+ signal.addEventListener('abort',()=>{recording?.dispose();if(panel.open)panel.close()},{once:true})
+ return (idx,target=button)=>{
+   opener=target
    const article=captions[idx]
    shots=[...article.querySelectorAll('img:not(.mark)')]
    for(const img of shots)img.loading='eager'
    title.textContent=article.querySelector('h3').textContent
    bar.replaceChildren(...shots.map((img,i)=>{
-     const node=document.createElement(shots.length>1?'button':'span')
+     const node=document.createElement('button')
      node.textContent=img.alt
-     if(shots.length>1){
-       node.type='button'
-       node.addEventListener('click',()=>show(i))
-     }
+     node.type='button'
+     node.addEventListener('click',()=>show(i))
      return node
    }))
    show(0,false)
    panel.showModal()
+   source=article.querySelector('.originals')
+   playOnDemand()
    underline()
    panel.scrollTop=0
    if(innerWidth<700)size(true)
@@ -233,7 +349,7 @@ export function setupStage(signal,initial={}){
  const captions=all('.caption'),sources=captions.map(el=>el.querySelector('.originals img'))
  const turns=all('[data-turn]'),label=one('.reel-nav [role=status]'),number=one('.current'),line=one('.film-track i')
  const last=captions.length-1
- const on=(target,event,fn,options={})=>target.addEventListener(event,fn,{...options,signal})
+ const on=(target,event,fn,options={})=>target.addEventListener(event,fn,target===signal?{once:true}:{...options,signal})
  const zoom=closeups(signal,on,captions,inspect)
  let canvas=surface.querySelector('canvas'),renderer,trigger,jump,raf,resizeFrame,lastTime,closeEnough=false
  let current=-1,browse=initial.index||0,target=browse,sticky=false,started=false,blockClick=0
@@ -241,6 +357,7 @@ export function setupStage(signal,initial={}){
  const mesh=new Float32Array((sliceCount+1)*12)
  let geometry
  const simple=()=>quiet()||!renderer
+ const cinema=booth(signal,on,surface,inspect,captions,draw,simple,initial)
  function mountCanvas(){
    if(renderer||signal.aborted||quiet())return
    const swap=()=>{
@@ -283,14 +400,15 @@ export function setupStage(signal,initial={}){
    const center=Math.round(pose.travel)
    for(let i=center-range;i<=center+range;i++){
      const offset=i-pose.travel,img=sources[((i%captions.length)+captions.length)%captions.length]
-     if(!loaded(img)||(Math.abs(offset)-.56)*geometry.screen>geometry.width*.55)continue
+     const frame=i===current&&cinema.frame()
+     if((!frame&&!loaded(img))||(Math.abs(offset)-.56)*geometry.screen>geometry.width*.55)continue
      strip(mesh,offset,geometry,pose)
-     renderer.panel(img,mesh)
+     renderer.panel(frame||img,mesh)
    }
    floor.style.setProperty('--distance',(-pose.travel*125+pose.x*18).toFixed(2)+'px')
    floor.style.setProperty('--pitch',(64+pose.y*3).toFixed(2)+'deg')
    line.style.transform=`scaleX(${(pose.travel+1)/captions.length})`
-   const isReady=loaded(sources[current])
+   const isReady=Boolean(cinema.frame())||loaded(sources[current])
    surface.classList.toggle('painted',isReady)
  }
  function show(index,animate=true){
@@ -317,6 +435,9 @@ export function setupStage(signal,initial={}){
    inspect.querySelector('img')?.remove()
    inspect.prepend(fallback)
    section.dataset.selected=active.dataset.feature
+   // The translated caption and actions may wrap onto another line.
+   if(geometry&&geometry.height!==surface.clientHeight)measure()
+   cinema.select(index)
    line.style.transform=`scaleX(${(current+1)/captions.length})`
    if(animate&&prior>=0&&!quiet()){
      active.animate([{opacity:.28,transform:'translateY('+(index>prior?15:-15)+'px)'},{opacity:1,transform:'none'}],
@@ -409,6 +530,7 @@ export function setupStage(signal,initial={}){
    resize()
  }
  function prepare(){
+   cinema.setup()
    if(!started){
      started=true
      for(const mark of section.querySelectorAll('img.mark'))mark.loading='eager'
@@ -429,8 +551,15 @@ export function setupStage(signal,initial={}){
  },{rootMargin:'160% 0px'})
  rebuild()
  io.observe(section)
+ const format=new ResizeObserver(()=>{
+   if(started&&closeEnough&&!signal.aborted&&
+      (geometry?.height!==surface.clientHeight||geometry?.width!==surface.clientWidth))resize()
+ })
+ format.observe(surface)
  for(const button of turns)on(button,'click',()=>turn(Number(button.dataset.turn)))
- on(inspect,'click',e=>{if(performance.now()>blockClick||!e.detail)zoom(current)})
+ const more=one('[data-enlarge]')
+ on(more,'click',()=>{cinema.pause();zoom(current,more)})
+ on(inspect,'click',e=>{if(performance.now()>blockClick||!e.detail){cinema.pause();zoom(current)}})
  on(section,'keydown',e=>{
    if(['ArrowRight','ArrowLeft'].includes(e.key)&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
      e.preventDefault()
@@ -477,6 +606,7 @@ export function setupStage(signal,initial={}){
  })
  on(signal,'abort',()=>{
    io.disconnect()
+   format.disconnect()
    cancelAnimationFrame(raf);cancelAnimationFrame(resizeFrame)
    trigger?.kill();halt()
    renderer?.stop()
@@ -487,5 +617,5 @@ export function setupStage(signal,initial={}){
    if(!trigger||trigger.end<=trigger.start)return
    sync((scrollY-trigger.start)/(trigger.end-trigger.start),true)
  }
- return {refresh:resize,restore,state:()=>({index:current})}
+ return {refresh:resize,restore,state:()=>({index:current,...cinema.state()})}
 }
