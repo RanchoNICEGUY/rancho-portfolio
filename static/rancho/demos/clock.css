@@ -1,73 +1,44 @@
-.nc-scope {
-  box-sizing:border-box;
-  container-type:inline-size;
-  min-width:0;
-  width:100%;
-  background:#fff;
-  color:#162c3d;
-  color-scheme:light;
-  border-radius:16px;
-  padding:4px;
-  font:650 15px/1.4 Manrope,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
-  font-variant-numeric:tabular-nums;
+.nc-scope{
+  container-type:inline-size;min-width:0;width:100%;padding:clamp(12px,3cqi,22px);
+  background:#10141c;color:#f5f6f9;color-scheme:dark;
+  font:650 15px/1.4 var(--font);font-variant-numeric:tabular-nums
 }
-.nc-scope * { box-sizing:border-box }
-.nc-face {
-  display:block;
-  width:100%;
-  height:auto;
-  background:#f3f7f8;
-  border-radius:13px;
+.nc-face{display:block;width:100%;height:auto;margin:1% auto 3.5%}
+.nc-rims{fill:#171f2b;stroke:#354256;stroke-width:1}
+.nc-needles{fill:none;stroke:#f3f6ff;stroke-width:3.9;stroke-linecap:round;stroke-linejoin:round}
+.nc-divider{fill:#ff8e4f}
+.nc-seconds{display:flex;justify-content:space-between;align-items:center;height:14px}
+.nc-seconds i{width:1px;height:5px;background:#626f85}
+.nc-seconds i:nth-child(5n+1){height:10px;background:#a2b1c6}
+.nc-seconds i.active{height:14px;background:#ff8e4f;box-shadow:0 0 0 1px #ff8e4f}
+.nc-controls{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding-top:20px}
+.nc-reading{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.nc-name{color:#c0cbe0;font-size:14px;font-weight:600}
+.nc-time{font:550 clamp(20px,4cqi,26px)/1.25 var(--study-mono);letter-spacing:-.045em}
+.nc-controls button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:0;
+  padding:9px clamp(12px,3cqi,20px);font:inherit;font-size:14px;overflow-wrap:anywhere;
+  border:1px solid #627084;border-radius:4px;cursor:pointer
 }
-.nc-rims { fill:#fcfdfd; stroke:#d6e0e5; stroke-width:.9 }
-.nc-needles { fill:none; stroke:#112e45; stroke-width:3.65; stroke-linecap:round; stroke-linejoin:round }
-.nc-divider { fill:#bd4b1f }
-.nc-controls {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) auto auto;
-  align-items:center;
-  gap:10px;
-  padding:16px 4px 4px;
+.nc-zone{color:inherit}
+.nc-controls .nc-toggle{color:#12161e;background:#f5f6f9;border-color:transparent;min-width:110px}
+.nc-toggle::before{content:"";width:9px;height:11px;border-inline:3px solid currentColor}
+.nc-toggle.stopped::before{width:0;height:0;border:6px solid transparent;border-right:0;border-left:10px solid currentColor}
+.demo[data-demo=clock] button:focus-visible{outline-color:#94b8ff}
+@media(hover:hover){
+ .nc-controls .nc-toggle:hover{background:#d2e1fb}
+ .nc-zone:hover{background:#293440}
 }
-.nc-reading { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap }
-.nc-name { color:#445966; font-size:14px; font-weight:600 }
-.nc-time { font-size:clamp(22px,4cqi,26px); font-weight:720; letter-spacing:-.022em; line-height:1.2 }
-.nc-controls button {
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  min-height:44px;
-  min-width:0;
-  padding:9px clamp(10px,3cqi,20px);
-  font:inherit;
-  font-size:14px;
-  overflow-wrap:anywhere;
-  border:none;
-  border-radius:24px;
-  cursor:pointer;
-  transition:background-color 150ms,transform 120ms;
+@container(max-width:453px){
+ .nc-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 8px;padding-top:16px}
+ .nc-reading{grid-column:1/-1;justify-content:space-between;align-items:center}
+ .nc-controls button{padding-inline:5px}
 }
-.nc-zone { color:#19374e; background:#e9eff2 }
-.nc-toggle { color:white; background:#174ddd }
-.nc-controls button:active { transform:scale(.98) }
-.nc-controls button:focus-visible { outline:3px solid #174ddd; outline-offset:3px }
-@media (hover:hover) {
-  .nc-toggle:hover { background:#123eb5 }
-  .nc-zone:hover { background:#dce8ed }
-}
-@container (max-width:430px) {
-  .nc-controls { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 8px; padding:12px 3px 4px }
-  .nc-reading { grid-column:1/-1; justify-content:center }
-  .nc-controls button { padding-inline:5px }
-}
-@media (forced-colors:active) {
-  .nc-needles { stroke:CanvasText }
-  .nc-rims { fill:Canvas; stroke:GrayText }
-  .nc-divider { fill:CanvasText }
-  .nc-controls button { border:1px solid ButtonText }
-  .nc-controls button:focus-visible { outline-color:Highlight }
-}
-@media (prefers-reduced-motion:reduce) {
-  .nc-controls button { transition:none }
-  .nc-controls button:active { transform:none }
+@media(forced-colors:active){
+ .nc-needles{stroke:CanvasText}
+ .nc-rims{fill:Canvas;stroke:GrayText}
+ .nc-divider{fill:CanvasText}
+ .nc-controls button{border:1px solid ButtonText}
+ .nc-controls button:focus-visible{outline-color:Highlight}
+ .nc-seconds i{forced-color-adjust:none}
 }

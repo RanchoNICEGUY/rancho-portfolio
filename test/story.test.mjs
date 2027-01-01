@@ -82,7 +82,10 @@ test('图层与操作控件配有原生键盘入口及无脚本章节导航',()=
       assert.ok(body.includes('/work/'),id)
       assert.match(body,/href="https:\/\//)
     }
-    for(const key of Object.keys(images))assert.ok(html.includes('/work/'+key+'.webp'),key)
+    for(const key of Object.keys(images)){
+      const otherLanguage=key===(html===zh?'quota-en':'quota')
+      assert.equal(html.includes('/work/'+key+'.webp'),!otherLanguage,key)
+    }
     assert.equal((html.match(/<article id="project-/g)??[]).length,9)
   }
 })
@@ -122,7 +125,7 @@ test('产品实图和本站演示分开，实图只可引用已列明的应用�
       assert.equal(product.includes('data-go-demo'),images.length>0)
       assert.equal((product.match(/<img\b/g)||[]).length,images.length)
     }
-    const selected=html.split('class="gallery-zone"')[1].split('class="film-tools')[0]
+    const selected=html.split('class="gallery-zone"')[1].split('class="archive-night"')[0]
     const slides=[...selected.matchAll(/data-feature="([^"]+)">([\s\S]*?)<\/article>/g)]
     assert.equal(slides.length,6)
     for(const [,id,section]of slides){
@@ -136,7 +139,7 @@ test('产品实图和本站演示分开，实图只可引用已列明的应用�
 
 test('只有真实操作片段进入精选展廊，首页不提前下载，产品原图仍独立可用',()=>{
  for(const [i,doc]of documents.entries()){
-   const gallery=doc.split('class="gallery-zone"')[1].split('class="film-tools')[0]
+   const gallery=doc.split('class="gallery-zone"')[1].split('class="archive-night"')[0]
    const reels=[...gallery.matchAll(/data-reel="\/rancho\/assets\/reels\/(\w+)\.webp" data-take="([^"]+)"/g)]
    assert.deepEqual(reels.map(m=>m[1]),['opaque',i?'ankien':'anki','cue','exam','widgets','jap'])
    assert.match(reels[3][2],/CSA/)
@@ -158,5 +161,68 @@ test('本机研究集、认证图标来源和旧站公开证书相互区分',()=
    assert.ok(doc.includes('https://commons.wikimedia.org/wiki/File:DaVinci_Resolve_Studio.png'))
    assert.ok(doc.includes('https://creativecommons.org/licenses/by-sa/4.0/'))
    for(const key of ['color','edit','fusion'])assert.ok(hrefs(doc).includes(origin+'/images/certs/'+key+'.png'))
+ }
+})
+
+test('项目全览只计一次，历史链接、演示、来源和工具状态分开',()=>{
+ for(const doc of documents){
+   const area=doc.split('<section id="catalog"')[1].split('<div class="shell fallback">')[0]
+   const keys=[...area.matchAll(/data-record="([\w-]+)"/g)].map(m=>m[1])
+   const count=Number(area.match(/<sup>(\d+)<\/sup>/)[1])
+   assert.equal(count,20)
+   assert.equal(keys.length,count)
+   assert.equal(new Set(keys).size,count)
+   for(const id of ['jap-ppt-image','tai-reports','quota-calculator','anki-addon','flashcards','vocabulary','atlas','converter','rancho-portfolio','baidu-upload-watch']){
+     assert.ok(keys.includes(id),id)
+   }
+   assert.equal((area.match(/class="work-row"/g)||[]).length,9)
+   assert.match(area,/Planshit\/Tai/)
+   assert.match(area,/tai-clone\/commit\/11fb2a6a41a0caa7021264282fe06f7444949f2d/)
+   assert.match(area,/JAP_PPT_Image\/blob\//)
+   assert.match(area,/\/tools\/quota-calculator/)
+   assert.match(area,/\/tree\/main\/addon/)
+   assert.match(area,/\/decks\/spaced-repetition-flashcards\.apkg/)
+   assert.match(area,/\/docs\/clock-face\.svg/)
+   assert.ok(hrefs(doc).includes('https://github.com/woijfwefw/Tai'))
+   assert.equal(new Set(hrefs(doc).filter(s=>s.endsWith('.apkg'))).size,12)
+ }
+})
+test('只有指定署名组的 39 个组件进入实验册，实图与公开入口一一对应',()=>{
+ for(const doc of documents){
+   const lab=doc.split('<section class="widget-lab')[1].split('</section>')[0]
+   const ids=[...lab.matchAll(/data-widget="([\w-]+)"/g)].map(m=>m[1])
+   assert.equal(ids.length,39)
+   assert.equal(new Set(ids).size,39)
+   assert.equal((lab.match(/data-shelf="/g)||[]).length,8)
+   assert.equal((lab.match(/data-shot="/g)||[]).length,39)
+   assert.match(lab,/Lan Che Studio · MIT/)
+   for(const id of ids){
+     const pic='/rancho/assets/widgets/'+id+'.webp'
+     assert.ok(lab.includes('data-shot="'+pic+'"'))
+     assert.ok(routes.has(pic))
+     assert.ok(hrefs(lab).includes('https://widgets.lanche.website/w/claude/'+id+'.html'))
+   }
+ }
+})
+test('静态铅字、实时画面和纯文本导出共享字符矩阵',async()=>{
+ const {engraving,specimen}=await import('../static/rancho/letters.js')
+ const initial=specimen()
+ assert.match(initial,/^[\s.:\-=+*oX0%#@|/\\]+$/)
+ assert.ok(initial.replace(/\s/g,'').length>650)
+ for(const doc of documents){
+   assert.ok(doc.includes('<pre>'+initial+'</pre>'))
+   assert.equal(doc.match(/data-art-next/g).length,1)
+   assert.equal(doc.match(/data-print\b/g).length,1)
+ }
+ const press=engraving()
+ press.fit({width:576,height:448},false)
+ const draw=(...args)=>{press.draw(...args);return press.print()}
+ assert.equal(draw(0,0,0,0,0),initial)
+ for(let i=0;i<3;i++){
+   const base=draw(i,1,0,0,0)
+   assert.notEqual(draw(i,1,0,.6,.4),base)
+   assert.notEqual(draw(i,1,.6,0,0),base)
+   assert.notEqual(draw(i,2,0,0,0),base)
+   assert.equal(draw(i,1,0,0,0),base)
  }
 })

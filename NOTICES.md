@@ -45,6 +45,15 @@
 - LC Learning’s Chinese and English matching templates and Lan Che Studio’s “Today” widget are marked MIT in their respective galleries. Loading pauses were cut from the Widget Studio recording. Other widgets belong to their creators.
 - AP Exam Room was recorded from a local build of the public source running its original demo_csa sample. The clip ends before submission. The Chinese screenshots show a separate local build. The nine exercises in the interactive demo were written separately. This project is independent of College Board.
 
+## 字符艺术与项目目录
+
+- `letters.js` 是本站原创的 Canvas 2D 字符绘制程序。三种曲面及进入作品展厅前的字符波形均由程序实时生成。导出文件仅含当前画面的字符。
+- `widgets/` 的 39 张实图来自[组件室](https://widgets.lanche.website/)中署名 **Lan Che Studio** 的项目。[公开目录](https://widgets.lanche.website/catalog.json)将这些组件标为 MIT。浏览器录入的是合成示例或组件的初始设置，演示日期固定。古诗文保留作者署名。这个实验册没有收录全库中其他 194 个组件的截图或源文件。
+- `work/quota.webp`、`work/quota-en.webp`、`work/flashcards.webp` 分别是 LC Learning 的[额度续航计算器](https://www.lanche.website/tools/quota-calculator)中英画面和[间隔重复问答](https://www.lanche.website/flashcards)实图，使用示例输入。模板区的 11 条链接指向 [LC Learning 原创模板](https://github.com/RanchoNICEGUY/anki-card-templates/tree/main/decks)的公开文件页，其授权为 CC BY 4.0。
+- `work/rancho-projects.png` 和 `work/awesome-vibe-coding.png` 来自 [Rancho Projects](https://github.com/RanchoNICEGUY/rancho-projects) 及 [Awesome Vibe Coding](https://github.com/RanchoNICEGUY/awesome-vibe-coding) 各自的 `web/preview.png`。预览记录了当时的目录状态。185 项资源的代码与标识归各上游作者所有。
+- [JAP_PPT_Image](https://github.com/RanchoNICEGUY/JAP_PPT_Image) 保留历史说明链接。[使用时间报告](https://github.com/RanchoNICEGUY/tai-clone/commit/11fb2a6a41a0caa7021264282fe06f7444949f2d) 是基于 Planshit/Tai 的衍生提交，[上游项目](https://github.com/woijfwefw/Tai) 采用 MIT 许可。两项均未嵌入软件、图片或构建包。
+- 项目画面用于介绍相应作品。文中第三方标识、截图、资料及外链资源按各自许可与权利归属处理。
+
 ## 开发工具
 
 [Playwright](https://github.com/microsoft/playwright) 和 playwright-core 的许可为 Apache-2.0，[axe-core](https://github.com/dequelabs/axe-core) 的许可为 MPL-2.0。版本锁定于 `package-lock.json`。这些工具只用于绘制、截屏和验收，不在访客页面运行。源码审查副本不打包依赖目录或浏览器二进制。

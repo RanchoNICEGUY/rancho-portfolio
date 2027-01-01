@@ -2,7 +2,7 @@
 
 [中文版](https://www.lanche.website/rancho/zh) · [English](https://www.lanche.website/rancho/en) · [公开作品目录](https://github.com/RanchoNICEGUY/rancho-projects) · [素材与许可](NOTICES.md)
 
-我为个人和小团队做网站。这个站讲述我从学习、设计产品到 16 岁独立创业的经历。作品精选里有六款产品的实际操作，项目索引里可以试用九个专为本站编写的交互示例。
+我从 16 岁开始独立创业，为个人和小团队做网站。这里有六件作品的操作实录、20 条项目与资料记录，以及九个专为本站设计的交互示例。
 
 ## 在本机运行
 
@@ -17,7 +17,10 @@ npm run dev
 
 ## 怎样浏览
 
-- 首屏的暂停键可以关闭身份轮换和滚动动效。跟随系统「减少动态效果」时，经历中的图片与文字直接相邻，作品可用前后按钮、方向键和横向手势切换。
+- [字符雕塑](https://www.lanche.website/rancho/zh#ascii)可以切换三叶结、五瓣花和螺旋贝。移动指针或滚动页面改变视角。点击 TXT 下载当前帧，用等宽字体打开。
+- [项目全览](https://www.lanche.website/rancho/zh#catalog)按领域和使用方式筛选。六段实录对应目录中已有的作品。本机研究、历史源码和衍生开发标注了状态。
+- [组件实验](https://www.lanche.website/rancho/zh#widget-lab)收录 39 个署名 Lan Che Studio 的组件。选择名称看示例画面，点击箭头打开原件。键盘可用左右方向键切换。
+- 首屏的暂停键可以关闭身份轮换、字符动画和滚动动效。跟随系统「减少动态效果」时，经历中的图片与文字直接相邻，作品可用前后按钮、方向键和横向手势切换。
 - [作品精选](https://www.lanche.website/rancho/zh#work)随浏览器纵向滚动推进，向上滑可回看。点击画面能看原图、对照两种工作状态，或在新标签页打开。触屏可在原尺寸画面内拖动。
 - 停在一件作品上，实录会播放一次。可以暂停、继续、重播或放大查看。暂停后其余作品改为手动播放。系统减动效或浏览器报告节省流量时，仅在点击后加载实录。
 - [九个演示](https://www.lanche.website/rancho/zh#catalog)展示制卡、练题、函数绘图、时钟、院校比较、图片转换、计时、模板和课件导出。例如[日语词汇课件](https://www.lanche.website/rancho/zh#project-vocabulary)能把词表保存为一词一页的 PPTX。
@@ -40,6 +43,8 @@ npm run dev
 
 首屏使用原头像的无损 WebP，构建时将共享样式合并到 `site.css`。滚动接近作品展廊时，页面会提前加载作品界面和对应的标志。
 
+`letters.js` 用投影、深度缓冲与字形图集绘制实时字符曲面。首帧由同一算法输出静态文本，画布不可用时仍可见。组件图按选择加载，打开原件前不嵌入外站页面。
+
 页面用静态 HTML 提供正文和链接。GSAP 与 ScrollTrigger 读取滚动进度，画面以原生 sticky 定位。离开展厅时停止绘制。无脚本时保留全部作品介绍、产品页面、源代码链接及截图。Blackmagic Design 认证按需从原站打开。
 
 `npm run build` 只接收公开清单中的普通文件。每次构建用输入内容计算版本，样式、主脚本、动态模块、字体和图片携带同一个版本参数。入口按 `/rancho`、`/rancho/zh` 和 `/rancho/en` 提供，资产前缀固定为 `/rancho/assets/`。只将 `publication/` 作为静态目录。原站产品、博客和证书由各自入口提供。
@@ -52,6 +57,7 @@ npm test
 npm run check:ui
 npm run check:motion
 npm run check:reels
+npm run check:studies
 ```
 
 浏览器检查使用 Playwright Chromium 或本机 Chrome。可通过 `BROWSER_PATH` 指定可执行文件。缺少浏览器时，可执行 `npx playwright install chromium`。设置 `RANCHO_EVIDENCE` 为输出目录可保存检查记录和画面。默认验证在本机临时端口完成。
@@ -60,6 +66,7 @@ npm run check:reels
 - `check:ui` 实际操作九个演示，验证图片和演示文稿下载、暂停、语言切换、键盘焦点、脚本延迟时的首屏稳定性、无脚本导航，并用 axe-core 检查 WCAG 相关规则。
 - `check:reels` 实际播放中英实录，检查首屏请求、减少动态效果、暂停与恢复、图像放大和产品详情。建议另行回放或在浏览器复看每个取景范围。
 - `check:motion` 在桌面和触屏模拟视口核对滚动方向、投影、手势、原图载入及系统偏好切换。动效是否自然、文案与作品能否看清，仍需回放实录判断。
+- `check:studies` 测试字符导出、暗场、目录筛选、39 个组件的实图与直达链接、复制受限时的回退及中英文切换。剪贴板通过独立测试环境模拟。
 - 更新分享图时先构建，再运行 `node scripts/share.mjs`，检查两张 1200 × 630 的 PNG，最后重新构建。生成器只使用本仓库的真实头像、标题、字体和项目界面。
 
 ## 项目边界

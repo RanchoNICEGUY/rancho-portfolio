@@ -51,6 +51,13 @@ async function journey(lang,mobile){
     assert.equal(response.status(),200)
     assert.equal(new URL(page.url()).pathname,languagePath(lang))
     await page.locator('html.ready').waitFor()
+    const pan=await page.locator('#work .theatre').evaluate(stage=>{
+      const left=stage.getBoundingClientRect().left
+      // A browser can also request this pan while bringing a focused control into view.
+      stage.scrollLeft=480
+      return [stage.scrollLeft,stage.getBoundingClientRect().left-left]
+    })
+    assert.deepEqual(pan,[0,0],'The projected floor must never pan the theatre')
     await page.evaluate(()=>document.fonts.ready)
     row.revision=await read('html','data-build')
     assert.ok(/^[a-f0-9]{16}$/.test(row.revision))
@@ -213,8 +220,8 @@ async function journey(lang,mobile){
       }))
     })
     for(const [url,w,h,revision] of row.images)assert.ok(routes.has(url)&&w>0&&h>0&&revision===row.revision,url)
-    assert.equal(row.images.filter(([url])=>url.startsWith(prefix+'/assets/work/')).length,19)
-    assert.equal(row.images.length,45)
+    assert.equal(row.images.filter(([url])=>url.startsWith(prefix+'/assets/work/')).length,23)
+    assert.equal(row.images.length,50)
     assert.equal(row.images.filter(([url])=>url.includes('/plates/')).length,2)
     assert.ok(row.images.some(([url,w,h])=>url.endsWith('/logos/resolve.png')&&w===128&&h===128))
     const studyBefore=(await page.locator('#learning').boundingBox()).y

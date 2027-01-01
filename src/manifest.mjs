@@ -1,3 +1,4 @@
+import { widgetList } from './widget-list.mjs'
 import { marks, images, archive, assets, prefix } from './profile.mjs'
 export const packages=new Map([
   ['vendor/gsap-3151.js','gsap/dist/gsap.min.js'],
@@ -6,7 +7,9 @@ export const packages=new Map([
   ['fonts/instrument-OFL.txt','@fontsource/instrument-serif/LICENSE']
 ])
 export const expected=new Set([
-  'playback.js',...['anki','ankien','opaque','cue','jap','exam','widgets'].map(n=>'reels/'+n+'.webp'),
+  ...widgetList.map(([id])=>'widgets/'+id+'.webp'),
+  'work/rancho-projects.png','work/awesome-vibe-coding.png',
+  'letters.js','playback.js',...['anki','ankien','opaque','cue','jap','exam','widgets'].map(n=>'reels/'+n+'.webp'),
   'plates/fold.webp','plates/tide.webp','logos/resolve.png',
   'site.css','story.css','story.js','stage.js','details.css','app.js','demos.js',
   ...['converter','study','clock','vocabulary','calc','atlas'].flatMap(n=>['demos/'+n+'.js','demos/'+n+'.css']),

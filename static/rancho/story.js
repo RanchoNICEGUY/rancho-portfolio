@@ -273,41 +273,231 @@ function galleryOfCards(signal,selected=0){
  select(selected)
  return ()=>selected
 }
-function previewIndex(signal){
- const ghost=query('.hover-preview'),{gsap}=window
- let current
- const x=gsap.quickTo(ghost,'x',{ease:'power3.out',duration:.34})
- const y=gsap.quickTo(ghost,'y',{ease:'power3.out',duration:.34})
- function place(e){
-   x(clamp(24,innerWidth-ghost.offsetWidth-24,e.clientX-ghost.offsetWidth*.62))
-   y(clamp(4,innerHeight-ghost.offsetHeight-4,e.clientY-ghost.offsetHeight-26))
+function widgetLab(signal,initial){
+ const area=query('#widget-lab'),frame=query('.lab-frame')
+ const sets=all('[data-set]'),shelves=all('[data-shelf]'),items=all('[data-widget]')
+ const tip=query('.lab-print small')
+ const counter=query('.lab-id'),copy=query('[data-lab-copy]'),feedback=query('.copy-state')
+ let current,animation,timer,ready=false
+ const pick=el=>el.querySelector('button')
+ const shelf=el=>el.closest('[data-shelf]').dataset.shelf
+ const original=el=>el.querySelector('a')
+ const name=el=>el.querySelector('button span').textContent
+ const move=step=>select(items[(items.indexOf(current)+items.length+step)%items.length],step)
+ function select(item,dir=1){
+   if(!item||item===current)return
+   const turn=current&&shelf(current)!==shelf(item)
+   current=item
+   clearTimeout(timer)
+   feedback.textContent=''
+   for(const tab of sets)tab.setAttribute('aria-pressed',String(tab.dataset.set===shelf(item)))
+   for(const list of shelves)list.hidden=list.dataset.shelf!==shelf(item)
+   for(const node of items)pick(node).setAttribute('aria-pressed',String(node===item))
+   counter.textContent=item.querySelector('samp').textContent+' / '+items.length+' · '+name(item)
+   tip.textContent=item.dataset.widget==='progress-life-weeks'?tip.dataset.setup:tip.dataset.default
+   const print=document.createElement('img')
+   print.width=640;print.height=480
+   print.alt=name(item)
+   print.decoding='async'
+   print.fetchPriority='low'
+   print.loading=ready?'eager':'lazy'
+   print.src=pick(item).dataset.shot
+   const link=document.createElement('a')
+   link.href=original(item).href
+   link.target='_blank'
+   link.rel='noopener noreferrer'
+   link.setAttribute('aria-label',original(item).getAttribute('aria-label'))
+   link.append(print)
+   const commit=()=>{
+     if(signal.aborted||current!==item)return
+     animation?.cancel()
+     frame.replaceChildren(link)
+     if(ready&&!isQuiet())animation=link.animate([
+       {transform:`translateX(${dir<0?-12:12}px)`,opacity:.62},
+       {transform:'translateX(0)',opacity:1}
+     ],{duration:230,easing:'cubic-bezier(.2,.7,.2,1)'})
+   }
+   if(!ready)commit()
+   else{
+     // Never pair a new name with a clickable, stale print.
+     frame.replaceChildren()
+     print.decode().then(commit,()=>{
+       if(signal.aborted||current!==item)return
+       link.textContent=original(item).getAttribute('aria-label')
+       commit()
+     })
+   }
+   if(turn&&ready)window.ScrollTrigger?.refresh()
  }
- function hide(){
-   gsap.to(ghost,{scale:.91,opacity:0,duration:.16,overwrite:'auto'})
-   current=null
- }
- for(const row of all('.work-row')){
-   const template=query('template[data-id="'+row.dataset.open+'"]')
-   const img=template?.content.querySelector('.real-shots img')
-   if(!img)continue
-   on(signal,row,'pointermove',e=>{
-     if(innerWidth<1060||e.pointerType!=='mouse'||isQuiet())return
-     if(current!==row){
-       current=row
-       const pic=img.cloneNode()
-       pic.alt=''
-       pic.loading='eager'
-       ghost.replaceChildren(pic)
-       gsap.fromTo(ghost,{scale:.88,rotation:-4,opacity:0},{scale:1,rotation:-2,opacity:1,duration:.43,ease:'power3.out',overwrite:'auto'})
-     }
-     place(e)
-   })
-   on(signal,row,'pointerleave',hide)
- }
- on(signal,window,'scroll',()=>{if(current)hide()})
- on(signal,signal,'abort',()=>gsap.killTweensOf(ghost))
+ for(const tab of sets)on(signal,tab,'click',()=>{
+   if(tab.getAttribute('aria-pressed')==='true')return
+   select(items.find(item=>shelf(item)===tab.dataset.set))
+ })
+ for(const item of items)on(signal,pick(item),'click',e=>{
+   select(item,items.indexOf(item)-items.indexOf(current))
+   // A deliberate tap near the end of a long list can put its picture above
+   // the viewport. Bring only the missing part back. Never follow passive scroll.
+   if(innerWidth<=720&&e.detail){
+     const rect=frame.getBoundingClientRect()
+     if(rect.top< -12)frame.scrollIntoView({behavior:isQuiet()?'instant':'smooth',block:'nearest'})
+   }
+ })
+ for(const [control,step]of [['[data-lab-prev]',-1],['[data-lab-next]',1]])on(signal,query(control),'click',()=>move(step))
+ on(signal,area,'keydown',e=>{
+   if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['ArrowLeft','ArrowRight'].includes(e.key))return
+   if(!e.target.matches('[data-widget] button, .lab-control button, [data-set]'))return
+   e.preventDefault()
+   const step=e.key==='ArrowLeft'?-1:1
+   if(e.target.matches('[data-set]')){
+     const index=sets.indexOf(e.target)
+     const tab=sets[(index+step+sets.length)%sets.length]
+     tab.focus();tab.click()
+     return
+   }
+   move(step)
+   if(e.target.closest('[data-widget]'))pick(current).focus()
+ })
+ on(signal,copy,'click',async()=>{
+   const item=current
+   const url=original(item).href
+   try{
+     await navigator.clipboard.writeText(url)
+     if(signal.aborted||item!==current)return
+     feedback.textContent=copy.dataset.copied
+   }catch{
+     if(signal.aborted||item!==current)return
+     const bare=document.createElement('code')
+     bare.textContent=url
+     feedback.replaceChildren(copy.dataset.error+' ',bare)
+   }
+   clearTimeout(timer)
+   timer=setTimeout(()=>{feedback.textContent=''},feedback.childElementCount?18000:2400)
+ })
+ on(signal,window,'portfolio-motion',()=>{if(isQuiet())animation?.cancel()})
+ on(signal,signal,'abort',()=>{clearTimeout(timer);animation?.cancel()})
+ select(items.find(item=>item.dataset.widget===initial)||items.find(item=>pick(item).getAttribute('aria-pressed')==='true')||items[0])
+ ready=true
+ return ()=>current.dataset.widget
 }
 
+function projectIndex(signal,initial='all'){
+ const region=query('#catalog')
+ const groups=all('[data-filter]')
+ const rows=all('[data-record]')
+ const tally=region.querySelector('.tally')
+ const proof=region.querySelector('.proof-view')
+ const image=proof.firstElementChild
+ const label=proof.lastElementChild
+ const heading=region.querySelector('sup')
+ const code=region.querySelector('#more-work')
+ const desktop=matchMedia('(min-width: 940px) and (min-height: 550px)')
+ let filter=initial,current,animation
+ function reveal(row){
+   if(!row||!desktop.matches||row===current)return
+   current?.classList.remove('reading')
+   current=row
+   row.classList.add('reading')
+   const art=row.querySelector('.entry-pic')
+   const title=row.querySelector('h3').innerText.trim()
+   const note=row.dataset.caption||''
+   // Keep the previous print on the table while the real asset decodes.
+   const put=pic=>{
+     if(signal.aborted||current!==row)return
+     const was=image.firstElementChild
+     if(was===pic)return
+     image.replaceChildren(pic)
+     label.textContent=art?title+'  /  '+note:note
+     animation?.cancel()
+     if(!isQuiet()&&was)animation=pic.animate([
+       {transform:'translateY(12px) scale(.97)',opacity:.62},
+       {transform:'translateY(0) scale(1)',opacity:1}
+     ],{duration:265,easing:'cubic-bezier(.18,.73,.25,1)'})
+   }
+   if(!art){
+     const type=document.createElement('span')
+     type.textContent=title
+     put(type)
+     return
+   }
+   const pic=art.cloneNode()
+   pic.removeAttribute('class')
+   pic.loading='eager'
+   const fallback=()=>{
+     const text=document.createElement('span')
+     text.textContent=title
+     put(text)
+   }
+   if(pic.complete&&pic.naturalWidth)put(pic)
+   else pic.decode().then(()=>put(pic),fallback)
+ }
+ let ticking=0,viewing=false
+ function scroll(){
+   ticking=0
+   if(!viewing||!desktop.matches||signal.aborted)return
+   const mid=innerHeight*.48
+   let best=null,dist=Infinity
+   for(const row of rows){
+     if(row.hidden)continue
+     const rect=row.getBoundingClientRect()
+     const distance=Math.abs(rect.top+rect.height/2-mid)
+     if(distance<dist){best=row;dist=distance}
+   }
+   reveal(best)
+ }
+ const tick=()=>{if(!ticking&&desktop.matches&&viewing)ticking=requestAnimationFrame(scroll)}
+ function select(key){
+   filter=key
+   let count=0
+   for(const row of rows){
+     const show=key==='all'||row.dataset.group===key||(key==='demo'&&row.querySelector('.work-row'))
+     row.hidden=!show
+     if(show)count++
+   }
+   code.hidden=!['code','all'].includes(key)
+   region.querySelector('.index-list').hidden=key==='code'
+   groups.forEach(g=>g.setAttribute('aria-pressed',String(g.dataset.filter===key)))
+   tally.textContent=count+tally.dataset.suffix
+   heading.textContent=count
+   current?.classList.remove('reading')
+   current=null
+   tick()
+   if(viewing)window.ScrollTrigger?.refresh()
+ }
+ function showAnchor(hash){
+   if(!/^#[a-z0-9-]+$/.test(hash))return false
+   const name=hash.slice(1)
+   const target=document.getElementById(name.startsWith('project-')?'index-'+name.slice(8):name)
+   if(target&&region.contains(target)&&target.closest('[hidden]')){
+     select('all')
+     return true
+   }
+   return false
+ }
+ on(signal,document,'click',e=>{
+   const a=e.target.closest('a[href^="#"]')
+   if(a&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.ctrlKey)showAnchor(a.hash)
+ })
+ on(signal,window,'hashchange',()=>{
+   if(showAnchor(location.hash))document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'center'})
+ })
+ for(const g of groups)on(signal,g,'click',()=>select(g.dataset.filter))
+ for(const row of rows){
+   on(signal,row,'pointerenter',e=>{if(e.pointerType==='mouse')reveal(row)})
+   on(signal,row,'focusin',()=>reveal(row))
+ }
+ const observer=new IntersectionObserver(([entry])=>{
+   viewing=entry.isIntersecting
+   if(viewing)tick()
+ },{rootMargin:'160px'})
+ observer.observe(region)
+ on(signal,window,'scroll',tick)
+ on(signal,window,'resize',tick)
+ on(signal,window,'portfolio-motion',()=>{if(isQuiet())animation?.cancel()})
+ on(signal,signal,'abort',()=>{observer.disconnect();cancelAnimationFrame(ticking);animation?.cancel()})
+ select(initial)
+ showAnchor(location.hash)
+ return ()=>filter
+}
 // Observe the text column. The desktop plates share one sticky container.
 function loadPrints(signal){
  const images=all('[data-plate]')
@@ -321,8 +511,10 @@ function loadPrints(signal){
      reveal(targets.get(entry.target))
      observer.unobserve(entry.target)
    }
- },{rootMargin:'5% 0px'})
- targets.forEach((_,item)=>observer.observe(item))
+ },{rootMargin:'42% 0px'})
+ const watch=()=>targets.forEach((_,item)=>observer.observe(item))
+ if(scrollY>0)watch()
+ else window.addEventListener('scroll',watch,{passive:true,signal,once:true})
  signal.addEventListener('abort',()=>observer.disconnect(),{once:true})
 }
 export function setupStory(signal,initial={}){
@@ -333,11 +525,16 @@ export function setupStory(signal,initial={}){
  let paused=initial.paused??false
  const enabled=Boolean(gsap&&ScrollTrigger)
  enableCertificates(signal)
+ const register=projectIndex(signal,initial.filter)
+ const widget=widgetLab(signal,initial.widget)
  const study=galleryOfCards(signal,initial.study)
+ let artwork=()=>initial.artwork
+ import('./letters.js').then(({typeset})=>{
+   if(!signal.aborted)artwork=typeset(signal,initial.artwork)||artwork
+ }).catch(()=>{ /* Static text remains visible. */ })
  if(enabled){
    gsap.registerPlugin(ScrollTrigger)
    ScrollTrigger.config({ignoreMobileResize:true})
-   previewIndex(signal)
    detailLens(signal)
  }
  const identity=enabled?makeIdentity(signal,initial.role):null
@@ -347,7 +544,7 @@ export function setupStory(signal,initial={}){
    const gallery=query('#work')
    const box=gallery.getBoundingClientRect()
    const pinned=mounted&&box.top<innerHeight*.18&&box.bottom>innerHeight*.44
-   const region=mounted&&!pinned&&['#links','#more-work','#learning','#opaque-frame','#cue-between','#catalog',
+   const region=mounted&&!pinned&&['#links','#learning','#widget-lab',...[...all('[data-record]')].reverse().filter(row=>!row.hidden).map(row=>'#'+row.id),'#catalog',
      '.threshold','#process','#film','#habits','[data-moment="3"]','[data-moment="2"]','[data-moment="1"]','#about']
      .map(query).find(el=>el.getBoundingClientRect().top<=innerHeight*.3)
    const y=region&&region.getBoundingClientRect().top
@@ -367,8 +564,9 @@ export function setupStory(signal,initial={}){
  on(signal,media,'change',update)
  const refresh=()=>{if(!signal.aborted)ScrollTrigger?.refresh()}
  on(signal,query('.early'),'toggle',refresh)
+ on(signal,query('.deck-set'),'toggle',refresh)
  document.fonts.ready.then(refresh)
- return {state:()=>({paused,role:identity?.state(),study:study()}),refresh}
+ return {state:()=>({paused,role:identity?.state(),study:study(),artwork:artwork(),filter:register(),widget:widget()}),refresh}
 }
 
 // Continue the orbital line through the empty margin, away from the reading column.
@@ -376,16 +574,11 @@ function connector(){
  const intro=query('.intro'),svg=query('.thread'),stroke=svg.querySelector('path')
  function fit(){
    const top=intro.getBoundingClientRect().top
-   const face=query('#name .face').getBoundingClientRect()
    const jump=query('.story-jump span').getBoundingClientRect()
    const end=query('.lifeline').getBoundingClientRect(),width=innerWidth
    const ex=end.left+1,ey=end.top-top
-   const compact=width<=750||innerHeight<520
-   const sx=compact?jump.left+jump.width/2:face.left+.062*face.width
-   const sy=(compact?jump.bottom:face.top+.74*face.height)-top
-   const side=ex*.43
-   const route=compact?`M${sx} ${sy} C${sx} ${sy+40} ${ex} ${ey-75} ${ex} ${ey}`:
-     `M${sx} ${sy} C${sx-80} ${sy+56} ${side} ${sy+28} ${side} ${jump.top-top-32} C${side} ${jump.bottom-top+100} ${ex} ${ey-80} ${ex} ${ey}`
+   const sx=jump.left+jump.width/2,sy=jump.bottom-top
+   const route=`M${sx} ${sy} C${sx} ${sy+64} ${ex} ${ey-88} ${ex} ${ey}`
    svg.setAttribute('viewBox','0 0 '+width+' '+Math.ceil(ey))
    svg.style.height=Math.ceil(ey)+'px'
    stroke.setAttribute('d',route)

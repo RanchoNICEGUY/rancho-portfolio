@@ -49,10 +49,18 @@ function page(deck, index, lang) {
   const count = deck.rows.length
   const label = zh ? '第 ' + pad(deck.lesson) + ' 课' : 'Lesson ' + pad(deck.lesson)
   const local = zh ? 'zh-CN' : 'en-US'
+  // 页面底部的海浪与页码线都直接写入课件，预览与导出共用同一组可编辑形状。
+  const waves = []
+  for (let i=0; i<6; i++) {
+    for (const [radius,fill] of [[117,'D4DFDC'],[113,paper],[96,'BDCFCC'],[92,paper],[75,'A4BBB9'],[71,paper]]) {
+      waves.push({ kind:'ellipse', x:80+i*160-radius, y:565-radius, w:radius*2, h:radius*2, fill })
+    }
+  }
   const shapes = [
+    ...waves,
     { kind: 'ellipse', x: 60, y: 45, w: 26, h: 26, fill: sun },
-    { kind: 'rect', x: 60, y: 480, w: 840, h: 4, fill: 'DBD7CB' },
-    { kind: 'rect', x: 60, y: 480, w: 840 * (index + 1) / count, h: 4, fill: sun }
+    { kind: 'rect', x: 0, y: 528, w: 960, h: 12, fill: 'D2CFBF' },
+    { kind: 'rect', x: 0, y: 528, w: 960 * (index + 1) / count, h: 12, fill: sun }
   ]
   function text(value, points, centerY, color, locale, align = 'ctr', bold = false) {
     if (!value) return
@@ -61,12 +69,12 @@ function page(deck, index, lang) {
     const x = align === 'l' ? 104 : 60
     shapes.push({ kind: 'text', value, font, fill: color, locale, align, bold, x, y: centerY - h / 2, w: 900 - x, h })
   }
-  text(label, 28, 58, ink, local, 'l', true)
+  text(label, 30, 58, ink, local, 'l', true)
   text(pad(index+1) + ' / ' + pad(count), 26, 58, secondary, local, 'r')
   const center = !reading && !meaning ? 270 : !reading ? 222 : !meaning ? 314 : 270
-  text(reading, 34, center - 108, secondary, 'ja-JP')
+  text(reading, 37, center - 108, secondary, 'ja-JP')
   text(word, deck.size, center, ink, 'ja-JP', 'ctr', true)
-  text(meaning, 38, center + 118, ink, local)
+  text(meaning, 39, center + 118, ink, local)
   return shapes
 }
 

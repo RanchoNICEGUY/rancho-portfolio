@@ -1,12 +1,12 @@
 .demo[data-demo="vocabulary"] { background:var(--surface,#fff) }
 .jp-scope {
-  --jp-line:#74828c;
-  --jp-tint:#edf2f5;
+  --jp-line:#83909a;
+  --jp-tint:#f2f3f1;
   width:100%;
   min-width:0;
   container-type:inline-size;
-  padding:clamp(6px,1vw,14px);
-  border-radius:14px;
+  padding:0;
+  border-radius:3px;
   color:var(--ink,#1e2426);
   color-scheme:light;
   background:var(--surface,#fff);
@@ -24,7 +24,7 @@
 .jp-frame {
   position:relative;
   aspect-ratio:16/9;
-  border-radius:9px;
+  border-radius:3px;
   overflow:hidden;
   background:#fbf7eb;
   outline:1px solid rgb(20 47 67 / 11%);
@@ -45,7 +45,10 @@
   display:grid;
   grid-template-columns:44px 1fr 44px;
   align-items:center;
-  margin:8px 0 14px;
+  margin:0 0 12px;
+  background:var(--jp-tint);
+  padding-block:3px;
+  font-size:14px;
   text-align:center;
 }
 .jp-scope button {
@@ -55,23 +58,23 @@
   min-height:44px;
   margin:0;
   border:0;
-  border-radius:9px;
+  border-radius:3px;
   font:inherit;
   cursor:pointer;
 }
 .jp-scope .jp-prev, .jp-scope .jp-next { color:inherit; background:var(--jp-tint) }
 .jp-scope button:disabled { cursor:default; opacity:.52 }
-.jp-copy label { display:block; font-weight:720 }
+.jp-copy label { display:block; font-weight:740; font-size:18px; letter-spacing:-.015em }
 .jp-hint { font-size:14px; font-weight:550; color:var(--sub,#455866); margin-top:3px; overflow-wrap:anywhere }
 .jp-scope :is(input,select,textarea) {
   display:block;
   width:100%;
   margin:6px 0 0;
-  padding:8px;
+  padding:8px 10px;
   min-height:44px;
   font:500 16px/1.5 var(--font,system-ui,sans-serif);
   border:1px solid var(--jp-line);
-  border-radius:8px;
+  border-radius:3px;
   background:var(--surface,#fff);
   color:inherit;
   min-width:0;
@@ -79,6 +82,12 @@
 .jp-scope textarea {
   font-family:Arial,"Yu Gothic","Hiragino Sans","PingFang SC","Microsoft YaHei",sans-serif;
   resize:vertical;
+  padding:5px 9px;
+  line-height:27px;
+  caret-color:var(--focus);
+  background:repeating-linear-gradient(to bottom,transparent 0 26px,var(--rule) 26px 27px) 0 5px/100% 27px;
+  height:147px;
+  background-attachment:local;
   min-height:90px;
   max-height:300px;
   overflow-wrap:anywhere;
@@ -86,7 +95,7 @@
 .jp-scope .jp-settings {
   display:grid;
   grid-template-columns:minmax(0, .88fr) minmax(0, 1.12fr);
-  gap:10px;
+  gap:12px;
   margin-top:12px;
 }
 .jp-alert:not(:empty) { margin-top:8px; font-size:14px; color:var(--error,#ab280e) }
@@ -112,8 +121,8 @@
 .jp-inner { display:grid; grid-template-columns:minmax(0,1fr); min-width:0 }
 @container (min-width:560px) {
   .jp-inner {
-    grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
-    gap:14px 18px;
+    grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);
+    gap:16px 20px;
   }
   .jp-stage { align-self:start }
   .jp-nav { margin-bottom:0 }
@@ -129,3 +138,9 @@
   .jp-scope button { border:1px solid ButtonText }
   .jp-frame { forced-color-adjust:none }
 }
+
+.jp-nav .jp-count{font-variant-numeric:tabular-nums}
+.jp-scope .jp-prev,.jp-scope .jp-next{background:none}
+.jp-scope .jp-export{border-radius:4px}
+.jp-scope .jp-hint{font-size:13px}
+.demo[data-demo] .jp-scope :is(input,select,textarea,button):focus-visible{outline-color:var(--focus)}

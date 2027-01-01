@@ -187,7 +187,7 @@ function mount(initial={}) {
       if(html.documentElement.dataset.build!==root.dataset.build||!html.querySelector('#viewer')||newLang!==(address===prefix+'/en'?'en':'zh'))throw Error('locale')
       const origin=active?sourceOf(returnTo):null
       const snapshot={theme:root.dataset.theme,stage:stage.state(),story:story.state(),origin}
-      const anchor=['#links','#more-work','#learning','#opaque-frame','#cue-between',...Array.from(templates.keys(),id=>'.work-row[data-open="'+id+'"]').reverse(),'#catalog','#work','#process','#film','.practice','[data-moment="3"]','[data-moment="2"]','[data-moment="1"]','#about'].find(s=>get(s)?.getBoundingClientRect().top<=innerHeight*.24)
+      const anchor=['#links','#learning','#widget-lab',...[...document.querySelectorAll('[data-record]')].reverse().filter(row=>!row.hidden).map(row=>'#'+row.id),'#catalog','#work','#process','#film','.practice','[data-moment="3"]','[data-moment="2"]','[data-moment="1"]','#about'].find(s=>get(s)?.getBoundingClientRect().top<=innerHeight*.24)
       const relative=anchor?get(anchor).getBoundingClientRect().top:0
       const oldScroll=scrollY
       const oldViewer=viewer.scrollTop
@@ -288,7 +288,7 @@ function requestCurrent(id){
   document.body.replaceChildren(fallback)
   if(url.searchParams.get('rev')===id)return
   url.searchParams.set('rev',id)
-  if(!/^#(?:project-[a-z]+|about|catalog|work|links|learning|certs|film|process|top)$/.test(url.hash))url.hash=''
+  if(!/^#(?:project-[a-z]+|about|catalog|work|links|learning|certs|film|process|top|widget-lab|ascii|more-work|index-[a-z]+|cue-between|opaque-frame|quota-calculator|flashcards|anki-addon|jap-ppt-image|tai-reports|rancho-projects|awesome-vibe-coding|rancho-portfolio|baidu-upload-watch)$/.test(url.hash))url.hash=''
   location.replace(url)
 }
 if(root.dataset.build===revision)mount()

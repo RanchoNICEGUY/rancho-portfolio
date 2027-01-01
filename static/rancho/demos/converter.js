@@ -30,10 +30,19 @@ export function mount(root, lang) {
   scope.innerHTML = `
     <div class="cv-layout">
       <div class="cv-source">
-        <img class="cv-preview" width="780" height="1020" alt="${t('File Converter finishing a sample queue','文件转换器完成一组示例任务')}">
-        <div class="cv-meta"><span>WebP</span><span class="cv-input-size"></span></div>
+        <button class="cv-zoom" type="button" aria-pressed="false" aria-label="${t('Zoom image','放大图片')}">
+          <img class="cv-preview" width="780" height="1020" alt="${t('File Converter finishing a sample queue','文件转换器完成一组示例任务')}">
+          <img class="cv-proof" alt="${t('Converted image','转换后的结果')}" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="10" cy="10" r="6"/><path d="M14 14l6 6M7 10h6"/><path class="cv-plus" d="M10 7v6"/>
+          </svg>
+        </button>
+        <div class="cv-caption"><span class="cv-pixels"></span>
+          <button type="button" class="cv-compare" hidden></button>
+        </div>
       </div>
       <div class="cv-target">
+        <div class="cv-meta"><span>WebP</span><span class="cv-input-size"></span></div>
         <div class="cv-options" role="radiogroup" aria-label="${t('Output format','输出格式')}">
           ${Object.entries(formats).map(([id,f]) => `<label class="cv-option">
             <input type="radio" name="${uid}" value="${id}" ${id==='png'?'checked':''}>
@@ -48,6 +57,9 @@ export function mount(root, lang) {
   root.append(scope)
   const find = cls => scope.querySelector('.cv-' + cls)
   const source = find('preview')
+  const proof = find('proof')
+  const zoom = find('zoom')
+  const compare = find('compare')
   const download = find('download')
   const convert = find('convert')
   const output = find('output')
@@ -56,7 +68,21 @@ export function mount(root, lang) {
   let loaded = false
   let working = false
 
+  function showResult(visible) {
+    proof.hidden = !visible
+    source.hidden = visible
+    compare.textContent = visible ? t('View WebP','看原图 WebP') : t('View ','看结果 ') + current.name
+  }
+  zoom.addEventListener('click', () => {
+    if (!loaded) return
+    zoom.setAttribute('aria-pressed', String(zoom.getAttribute('aria-pressed') !== 'true'))
+  },{ signal })
+  compare.addEventListener('click',()=>showResult(proof.hidden),{ signal })
+
   function reset() {
+    showResult(false)
+    compare.hidden = true
+    proof.removeAttribute('src')
     if (convertedURL) URL.revokeObjectURL(convertedURL)
     convertedURL = null
     download.hidden = true
@@ -85,6 +111,7 @@ export function mount(root, lang) {
       await source.decode()
       if (signal.aborted) return
       find('input-size').textContent = bytes(input.size)
+      find('pixels').textContent = source.naturalWidth + ' × ' + source.naturalHeight + ' px'
       loaded = true
       reset()
     } catch {
@@ -114,7 +141,13 @@ export function mount(root, lang) {
       const file = await encode(source, selected)
       if (signal.aborted) return
       if (current !== selected) return reset()
-      download.href = convertedURL = URL.createObjectURL(file)
+      proof.src = convertedURL = URL.createObjectURL(file)
+      await proof.decode()
+      if (signal.aborted) return
+      if (current !== selected) return reset()
+      showResult(true)
+      compare.hidden = false
+      download.href = convertedURL
       download.download = 'rancho-example.' + (current === formats.png ? 'png' : 'jpg')
       download.textContent = t('Download ','下载 ') + current.name
       output.textContent = current.name + ' · ' + bytes(file.size)

@@ -80,6 +80,7 @@ export function mount(root, lang) {
         <circle cx="461" cy="66" r="4.5"/><circle cx="461" cy="102" r="4.5"/>
       </g>
     </svg>
+    <div aria-hidden="true" class="nc-seconds">${Array.from({length:60},()=>'<i></i>').join('')}</div>
     <div class="nc-controls">
       <div class="nc-reading" aria-live="off">
         <span class="nc-name"></span><time class="nc-time"></time>
@@ -88,6 +89,7 @@ export function mount(root, lang) {
       <button type="button" class="nc-toggle"></button>
     </div>
     <span class="sr-only nc-state" role="status" aria-atomic="true"></span>`
+  const seconds = scope.querySelectorAll('.nc-seconds i')
   const paths = scope.querySelectorAll('.nc-hands')
   dials.forEach((dial,i)=>{dial.path=paths[i]})
   const face = scope.querySelector('.nc-face')
@@ -109,6 +111,9 @@ export function mount(root, lang) {
   function show(next,animate) {
     time.textContent = next.match(/../g).join(':')
     time.dateTime = time.textContent
+    const current = Number(next.slice(-2))
+    if(digits) seconds[Number(digits.slice(-2))].classList.remove('active')
+    seconds[current].classList.add('active')
     const moves = []
     for (const dial of dials) {
       const index = dial.digit
@@ -151,6 +156,7 @@ export function mount(root, lang) {
   function update() {
     name.textContent = utc?'UTC':t('Local time','本地时间')
     zone.textContent = utc?t('Show local','切回本地'):t('Show UTC','切换到 UTC')
+    toggle.classList.toggle('stopped',paused)
     toggle.textContent = paused?t('Resume','继续'):t('Pause','暂停')
     // 两个按钮的名称描述下一步动作。只在模式变化时播报状态，避免每秒报时。
     scope.querySelector('.nc-state').textContent = name.textContent + t('. ', '，') +

@@ -7,7 +7,9 @@ const campuses = [
 ]
 let instance = 0
 
-function islandMap(){
+// 坐标与可触摸的地图标签共用 660 × 238 画布。
+const points = [[112,88],[260,157],[416,74],[546,143]]
+function islandMap(group){
   const coast = [
     'M-10 30 10 26 20 37 45 39 60 25 67 29 72 41 89 48 114 34 131 39 145 56 166 57 191 73 187 85 169 83 151 93 129 96 118 111 98 114 88 130 70 133 57 150 42 149 30 163 11 164 -10 186Z',
     'M76 248 95 229 121 219 125 204 143 191 147 181 170 176 189 158 206 155 214 137 237 128 257 137 270 133 288 143 306 142 328 154 338 168 361 177 359 187 345 193 325 186 314 196 317 207 330 218 351 225 362 248Z',
@@ -19,35 +21,31 @@ function islandMap(){
     'M458 151 464 138 475 140 482 151 473 159Z',
     'M44 195 50 187 59 193 54 205Z',
   ].join(' ')
-  const hills = [
-    [19,84,1.2], [36,72,1.3], [57,86,.9], [34,120,.64],
-    [187,210,.8],[214,192,1.15],[235,198,.94],[277,226,.8],
-    [386,23,1.04], [407,33,.8], [453,35,1.1], [470,40,1],
-    [586,164,.82],[610,151,1.2],[633,166,1],[647,132,.87],
-  ].map(([x,y,s])=>`<g transform="translate(${x} ${y}) scale(${s})">
-    <path d="M-14 7 0 -12 16 7Z" fill="#629a81"/>
-    <path d="M0 -12 16 7 3 5Z" fill="#3a786b"/>
-    <path d="M-6 -4 0 -12 6 -4 1 -5 -2 -3Z" fill="#fff9db"/>
-  </g>`).join('')
-  const trees = [[67,76],[74,83],[80,75],[109,54],[130,64],[144,70],[17,134],[24,138],[166,202],[154,209],[199,175],[233,174],[248,194],[267,207],[257,204],[280,190],[295,184],[299,195],[363,22],[352,29],[439,64],[452,60],[464,64],[478,58],[488,42],[503,30],[524,28],[545,168],[558,183],[548,188],[555,202],[581,217],[599,209],[605,184],[620,185],[642,193],[647,185]].map(([x,y])=>
-    `<path transform="translate(${x} ${y})" d="M0 -6 -4 3H4Z" fill="#418477"/>`).join('')
+  const contours = [[34,83,14],[228,223,-9],[438,14,168],[644,196,-24]].map(([x,y,a])=>
+    `<g transform="translate(${x} ${y}) rotate(${a})">
+      ${Array.from({length:11},(_,i)=>{
+        const k = (11-i)/11
+        return `<path transform="scale(${k})" vector-effect="non-scaling-stroke"
+          d="M-114 0C-134-60-53-74 4-70S88-61 93-38S141 4 89 23S43 68-8 62S-53 23-75 30S-112 42-114 0Z"
+          fill="${i%4===0?'#c2d2ba':'none'}" fill-opacity=".4" stroke="#799780" stroke-width="${i%4===0?1:.6}"/>`
+      }).join('')}
+    </g>`).join('')
   return `<svg class="ua-sea" viewBox="0 0 660 238" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-    <path fill="#a5d9e4" d="M0 0H660V238H0Z"/>
-    <g stroke="#edffff" opacity=".48" stroke-linejoin="round" fill="none">
-      <path d="M40 0V238M156 0V238M272 0V238M388 0V238M504 0V238M620 0V238M0 40H660M0 119H660M0 198H660" stroke-dasharray="3 4"/>
-      <path d="${coast}" stroke-width="30" opacity=".66"/>
-      <path d="${coast}" stroke-width="14"/>
-    </g>
-    <path d="${coast}" fill="#faf2d5" stroke-width="2.4" stroke="#fffff6" stroke-linejoin="round"/>
-    <path fill="#c5dbaf" d="M0 42 33 62 67 53 76 63 104 53 136 56 152 75 137 80 107 76 94 97 77 105 74 120 50 129 29 142 0 158ZM114 238 159 198 180 188 212 159 243 168 278 185 295 180 294 207 323 238ZM315 0 345 28 382 40 403 54 435 56 460 77 488 62 504 38 555 22 569 0ZM507 238 538 202 557 165 590 128 621 120 660 93 660 238Z"/>
-    <path fill="#8fc4a3" d="M0 62 37 51 63 72 59 103 30 129 0 130ZM165 238 188 192 205 189 215 171 256 204 244 222 281 238ZM346 0 396 40 445 33 471 61 494 27 531 0ZM542 238 581 202 593 143 629 119 660 113V187L610 175 583 227Z"/>
-    <path d="M0 113 27 95 56 101 82 87 111 88 149 71 175 79M136 238 166 209 193 206 218 182 259 162 292 165 306 182 291 210 310 238M362 0 377 30 409 46 415 73 465 83 492 54 518 34 529 0M515 238 536 186 539 147 563 155 598 141 621 111 660 98" stroke="#fffef7" stroke-width="5" fill="none" stroke-linejoin="round"/>
-    <path d="M0 113 27 95 56 101 82 87 111 88 149 71 175 79M136 238 166 209 193 206 218 182 259 162 292 165 306 182 291 210 310 238M362 0 377 30 409 46 415 73 465 83 492 54 518 34 529 0M515 238 536 186 539 147 563 155 598 141 621 111 660 98" stroke="#e6af71" stroke-width="1.7" fill="none" stroke-linejoin="round"/>
-    ${hills}${trees}
-    <path d="M122 106 Q157 134 234 131M285 140Q358 88 410 87M322 155Q439 196 529 149M471 101Q509 104 542 132" fill="none" stroke="#478b9b" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5 6"/>
-    <g fill="#ff7946"><path d="M154 102 160 112 149 112ZM359 99 367 112 351 112ZM416 154 426 168 413 168Z"/></g>
-    <path d="M148 114H162L159 118H151ZM350 114H369L365 119H354ZM409 170H428L424 175H414Z" fill="#fffdf2"/>
-    <g transform="translate(622 39)"><path d="M0 -16 7 7 0 4 -7 7Z" fill="#24555b"/><path d="M0 -16 0 4 -7 7Z" fill="#fbffff"/></g>
+    <defs>
+      <path id="${group}-coast" d="${coast}"/>
+      <clipPath id="${group}-land"><use href="#${group}-coast"/></clipPath>
+      <pattern id="${group}-water" width="7" height="7" patternUnits="userSpaceOnUse">
+        <path d="M-1 1 1-1 M0 7 7 0 M6 8 8 6" fill="none" stroke="#88a5c6" stroke-width=".65"/>
+      </pattern>
+    </defs>
+    <use href="#${group}-coast" stroke="url(#${group}-water)" stroke-width="44" stroke-linejoin="round"/>
+    <use href="#${group}-coast" fill="#eef0da" stroke-width="2" stroke="#527661" stroke-linejoin="round"/>
+    <g clip-path="url(#${group}-land)">${contours}</g>
+    <path d="M40 0V238M156 0V238M272 0V238M388 0V238M504 0V238M620 0V238M0 40H660M0 119H660M0 198H660" stroke-dasharray="3 4" stroke="#546688" opacity=".36"/>
+    <path class="ua-crossing" fill="none" stroke="#1c3885" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <svg aria-hidden="true" class="ua-compass" viewBox="-21 -21 42 42"><circle r="20" fill="#f7f8fc" stroke="#7e93a4"/>
+    <path d="M0 -16 7 10 0 6 -7 10Z" fill="#182f44"/><path d="M0 -16 0 6 -7 10Z" fill="#d45422"/>
   </svg>`
 }
 
@@ -81,7 +79,7 @@ export function mount(root, lang) {
     </td>`).join('')}
   </tr>`).join('')
   section.innerHTML = `<div class="ua-map" role="radiogroup" aria-label="${tr('Select campus A on the map','在地图上选择院校 A')}">
-    ${islandMap()}
+    ${islandMap(group)}
     ${campuses.map((campus,i)=>`<label class="ua-pin ua-pin-${i}">
       <input type="radio" value="${i}" name="${group}" aria-label="${names[i]}">
       <span class="ua-badge" aria-hidden="true"></span>
@@ -96,7 +94,15 @@ export function mount(root, lang) {
   const pins = [...section.querySelectorAll('.ua-pin')]
   const selectors = [...section.querySelectorAll('.ua-choose')]
   const cells = [...section.querySelectorAll('.ua-grid td')]
+  const crossing=section.querySelector('.ua-crossing')
+  pins.forEach((pin,i)=>{
+    pin.style.left = points[i][0] / 660 * 100 + '%'
+    pin.style.top = points[i][1] / 238 * 100 + '%'
+  })
   function refresh(announce) {
+    const [[x,y],[u,v]]=choice.map(i=>points[i])
+    const controlY=(y+v)/2 + (y+v>238?-65:65)
+    crossing.setAttribute('d',`M${x} ${y} Q${(x+u)/2} ${controlY} ${u} ${v}`)
     pins.forEach((pin,index)=>{
       const slot = choice.indexOf(index)
       pin.dataset.mark = ['a','b'][slot] || ''

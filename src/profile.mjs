@@ -5,6 +5,7 @@ export const avatar=assets+'/person/rancho.png'
 export const portraitImage=assets+'/person/rancho.webp'
 export const languagePath=lang=>prefix+'/'+lang
 export const images={
+ 'quota-en':[1280,900],'quota':[1280,900], 'flashcards':[1280,900],
  'anki-choice':[1200,866], 'anki-intro-live':[1440,960], 'anki-overview':[1600,975], 'anki-vocab':[1200,348],
  'ap-local-answer':[1600,1067], 'ap-local-review':[1600,1067], 'calc-offscreen-picker':[1520,632],
  'converter-batch':[780,1020],'converter-queue':[780,1020],'cue-anchors':[1440,1000],'cue-workspace':[1440,1000],

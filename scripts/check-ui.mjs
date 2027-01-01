@@ -232,7 +232,11 @@ try{
       const target='.work-row[data-open="'+id+'"]'
       if(w>780&&!['atlas','clock'].includes(id)){
         await p.locator(target).hover()
-        await p.waitForFunction(()=>document.querySelector('.hover-preview img')?.naturalWidth>0)
+        await p.waitForFunction(id=>{
+          const pic=document.querySelector('.proof-view img')
+          const row=document.querySelector('[data-record="'+id+'"]')
+          return pic?.naturalWidth>0 && pic.src===row.querySelector('.entry-pic').src
+        },id)
       }
       await click(p,target)
       await wait(p,'.demo > *')

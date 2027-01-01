@@ -1,8 +1,10 @@
 import { origin, prefix, assets, avatar, portraitImage, languagePath, socials } from './profile.mjs'
 import { makeContent } from './content.mjs'
 import { introduction, journey, background, collaboration, learning, contact } from './story.mjs'
-import { exhibition, filmTools } from './exhibition.mjs'
-import { icon, escapeText, link, header, language, projectShots, catalog, sourceProjects } from './parts.mjs'
+import { widgetLab } from './widget-lab.mjs'
+import { catalog } from './library.mjs'
+import { exhibition } from './exhibition.mjs'
+import { icon, escapeText, link, header, language, projectShots } from './parts.mjs'
 
 function caseBody(p,t,plain=false) {
   const info=`<div class="case-text">
@@ -99,14 +101,13 @@ export function page(lang) {
   ${exhibition(content)}
   <div class="archive-night">
    ${catalog(content)}
-   ${filmTools(content)}
    <div class="shell fallback">
     <p>${t('Text view. Enable JavaScript to try the interactive examples.','当前显示文字版。脚本可用后即可体验交互示例。')}</p>
     ${projects.map(p=>`<article id="project-${p.id}" tabindex="-1">${caseBody(p,t,true)}</article>`).join('')}
    </div>
   </div>
+  ${widgetLab(content)}
   ${learning(content)}
-  ${sourceProjects(content)}
  </main>
  ${contact(content)}
  <dialog id="viewer" aria-labelledby="project-title">

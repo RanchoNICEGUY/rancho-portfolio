@@ -29,31 +29,32 @@ export function ghLink() {
 export function sourceProjects({t}){
   function catalog(id,title,description,download){
     const repo=github+'/'+id
-    return `<li id="${id}">
+    return `<li id="${id}" data-record="${id}" data-group="code" data-caption="${t('Public directory preview','公开目录预览')}">
+      <img class="entry-pic" alt="" src="${assets}/work/${id}.png" loading="lazy" decoding="async" fetchpriority="low">
       <h3>${link(repo,title+'<span class="sr-only">'+t(' on GitHub',' 的 GitHub 源码')+'</span>')}</h3>
       <p>${description}</p>
       <a class="archive" href="${repo}/archive/refs/heads/main.zip" target="_blank" rel="noopener noreferrer">${icon('download',17)}${download}</a>
      </li>`
   }
-  return `<section class="shell more-work" id="more-work" aria-labelledby="more-heading">
-    <h2 id="more-heading">${t('Also on GitHub','更多 GitHub 项目')}</h2>
+  return `<section class="more-work" id="more-work" aria-labelledby="more-heading">
+    <h2 id="more-heading">${t('Code & collections','源码与选集')}</h2>
     <p class="unpack">${t('To use either catalog offline, unzip it and open <code>index.html</code>.','解压后打开 <code>index.html</code>，即可离线浏览。')}</p>
     <ul>
      ${catalog('rancho-projects',t('Rancho Projects','Rancho 作品目录'),
-       t('Filter 10 public projects by purpose, status or tech stack. The bilingual index lists system requirements and links to tools, releases and source code.',
-         '按用途、状态或技术栈筛选 10 个公开作品。中英文目录里列出了运行环境，也能直接找到工具、发布页和源码。'),
+       t('Bilingual index of 10 public projects. Filter by use, status or stack.',
+         '10 个公开作品的双语目录，可按用途、状态和技术栈筛选。'),
        t('Download project index (ZIP)','下载作品目录（ZIP）'))}
      ${catalog('awesome-vibe-coding','Awesome Vibe Coding',
-       t('Browse 185 repositories across 13 categories and export a Markdown shortlist. I tested specific features in 10 projects and checked the docs for 171. The other 4 are for reference pending license review.',
-         '从 13 个领域查找 185 个仓库，把收藏导出为 Markdown。10 项局部实测，171 项核对了上游说明，4 项许可待核，仅供查阅。'),
+       t('185 repositories in 13 categories. I tested specific features in 10 projects and checked the docs for 171. The other 4 are for reference pending license review.',
+         '13 类、185 个仓库。10 项局部实测，171 项核对了上游说明，4 项许可待核，仅供查阅。'),
        t('Download resource guide (ZIP)','下载资源目录（ZIP）'))}
-     <li>
-      <h3>${link(github+'/rancho-portfolio',t('How I built this site','这个网站是怎么做的'))}</h3>
-      <p>${t('This site runs on static pages, GSAP and a custom curved gallery. Try the demos or follow the tests in the repository.','这个站用静态页面、GSAP 和我写的曲面展厅展示作品。源码里也有九个演示和测试。')}</p>
+     <li id="rancho-portfolio" data-record="rancho-portfolio" data-group="code">
+      <h3>${link(github+'/rancho-portfolio',t('Rancho Portfolio','个人作品站'))}</h3>
+      <p>${t('Source for this site’s ASCII sculptures, curved gallery and nine demos.','本站的 ASCII 雕塑、弧面展厅与九个交互示例。')}</p>
      </li>
-     <li id="baidu-upload-watch">
+     <li id="baidu-upload-watch" data-record="baidu-upload-watch" data-group="code">
       <h3>${link(github+'/baidu-upload-watch',t('Baidu Netdisk upload monitor','百度网盘上传值守'))}</h3>
-      <p>${t('The current script only watches the upload queue by default and never shuts down your Mac. Enable <code>--retry</code> to allow up to 3 retry attempts per run. Resume paused uploads manually.','这段 Mac 脚本默认只观察上传队列，不会关机。只有启用 <code>--retry</code> 才会重试，每次运行最多尝试 3 次。暂停的上传需手动继续。')}</p>
+      <p>${t('The Mac script only watches uploads by default and never shuts down your Mac. Enable <code>--retry</code> to allow up to 3 retry attempts per run. Resume paused uploads manually.','Mac 脚本默认只观察上传，不会关机。只有启用 <code>--retry</code> 才会重试，每次运行最多尝试 3 次。暂停的上传需手动继续。')}</p>
      </li>
     </ul>
    </section>`
@@ -69,7 +70,7 @@ export function language(t){
  return `<a class="locale" href="${languagePath(t('zh','en'))}" lang="${t('zh-CN','en')}" hreflang="${t('zh-CN','en')}" data-switch>${t('中文','English')}</a>`
 }
 export function header({t}){
- const nav=[['about',t('My story','我的经历')],['work',t('Selected work','作品精选')],['catalog',t('All projects','项目索引')],['learning',t('Study tools','学习工具')]]
+ const nav=[['about',t('My story','我的经历')],['work',t('Selected work','作品精选')],['catalog',t('All projects','全部项目')],['widget-lab',t('Widgets','组件实验')],['learning',t('Study tools','学习工具')]]
  return `<a class="skip" href="#main">${t('Skip to content','跳至正文')}</a>
  <header id="top" class="shell site-head">
    <a class="home" href="#top" aria-label="${t('Rancho Hu, home','胡启岩，回到顶部')}">${portrait('mini-face')}<span>${t('Rancho Hu','兰彻同学')}</span></a>
@@ -131,17 +132,4 @@ export function projectShots(p,t){
  return `<section class="real-shots"><h3>${t('Product screenshots','产品实图')}</h3><p>${note[p.id]}</p>
  ${reel?`<div class="case-take" hidden>${reelButton(t)}<span class="take"></span></div>`:''}
  <div class="capture-list"${reel}>${keys.map((k,i)=>`<a data-step="${escapeText(steps[i])}" href="${assets}/work/${k}.webp" target="_blank" rel="noopener noreferrer">${photo(k,p.title+' · '+steps[i])}</a>`).join('')}</div></section>`
-}
-export function catalog({t,projects}){
- const meta={anki:'Web',exam:'macOS',calc:'macOS',clock:'macOS',atlas:'Web',converter:'macOS',widgets:'Web',templates:'Anki',vocabulary:'Web'}
- return `<section id="catalog" class="shell catalog" aria-labelledby="catalog-title">
-  <div class="section-top"><h2 id="catalog-title">${t('Try the work','动手试试')}</h2><p>${t('Explore each project, then try one of nine examples built for this site.','看项目原貌，再动手试试为本站单独制作的九个示例。')}</p></div>
-  <div class="index-list">${projects.map((p,i)=>`<a class="work-row" href="#project-${p.id}" data-open="${p.id}">
-    <span class="row-no">${String(i+1).padStart(2,'0')}</span>
-    <span class="row-logo">${logo(p.id,31)}</span>
-    <h3>${p.title}</h3><span class="row-copy">${p.demo}</span><span class="row-platform">${meta[p.id]}</span>
-    ${icon('diagonal',23)}
-   </a>`).join('')}</div>
-  <div class="hover-preview" aria-hidden="true"></div>
- </section>`
 }

@@ -1,7 +1,9 @@
 .ua-atlas {
-  --ua-blue: #174ddd;
+  --ua-blue: #123fd8;
   --ua-teal: #09634e;
-  color: #1e2426;
+  color: #122239;
+  background:#fff;
+  padding-bottom:4px;
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -19,12 +21,13 @@
 .ua-map {
   position: relative;
   isolation: isolate;
-  background-color: #a5d9e4;
+  background-color: #d8e9f6;
   height: 196px;
   height: clamp(182px, 34cqi, 220px);
-  border-radius: 16px;
+  border-radius: 0;
   overflow: hidden;
 }
+.ua-compass{position:absolute;right:3.5%;top:9%;width:clamp(26px,6cqi,42px);height:auto;pointer-events:none}
 .ua-sea {
   display: block;
   width: 100%;
@@ -46,10 +49,6 @@
   --ua-marker-bg: #fffef9;
   --ua-marker-fg: #1e3536;
 }
-.ua-pin-0 { left: 17%; top: 37% }
-.ua-pin-1 { left: 39.4%; top: 66% }
-.ua-pin-2 { left: 63%; top: 31% }
-.ua-pin-3 { left: 82.8%; top: 60% }
 .ua-pin[data-mark="a"] { --ua-marker-bg: var(--ua-blue); --ua-marker-fg: #fff }
 .ua-pin[data-mark="b"] { --ua-marker-bg: var(--ua-teal); --ua-marker-fg: #fff }
 .ua-atlas .ua-pin input,
@@ -101,7 +100,7 @@
   padding: 1px 7px;
   color: var(--ua-marker-fg);
   background: var(--ua-marker-bg);
-  border-radius: 5px;
+  border-radius: 2px;
   box-shadow: 0 1px 2px #0e324529;
 }
 .ua-pin-1 .ua-place,.ua-pin-3 .ua-place {
@@ -143,7 +142,7 @@
   color: #475759;
   font-size: clamp(12px, 2.7cqi, 14px);
   padding-right: 3px;
-  padding-left: 1px;
+  padding-left: clamp(5px,2cqi,12px);
 }
 .ua-atlas .ua-grid th.ua-side { padding: 3px }
 .ua-a { --ua-accent: var(--ua-blue) }
@@ -154,7 +153,7 @@
   align-items: center;
   min-height: 44px;
   margin: 0;
-  border-radius: 7px;
+  border-radius: 3px;
   padding: 4px 5px;
   gap: 6px;
   cursor: pointer;
@@ -175,14 +174,13 @@
 }
 .ua-selected { overflow-wrap: anywhere; min-width: 0; text-wrap: balance }
 .ua-selector svg { flex-shrink: 0; width: 12px; height: 12px }
-.ua-value { font-variant-numeric: tabular-nums }
+.ua-value { font-size:clamp(14px,3cqi,19px);letter-spacing:-.018em;font-variant-numeric:tabular-nums }
 .ua-meter {
   width: 90%;
-  height: 3px;
+  height: 4px;
   display: block;
   color: var(--ua-accent);
-  border-radius: 2px;
-  margin-top: 4px;
+  margin-top: 5px;
 }
 .ua-message {
   position: absolute;
@@ -214,7 +212,10 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .ua-atlas label.ua-selector { transition: background-color .14s ease }
-  .ua-badge { transition: transform .14s ease }
+  .ua-badge { transition: transform .16s ease }
+  .ua-pin:hover .ua-badge{transform:scale(1.09)}
+  .ua-fill{transition:width .38s var(--ease)}
+  .ua-crossing{transition:d .36s var(--ease)}
 }
 @media (forced-colors: active) {
   .ua-atlas .ua-pin .ua-badge { border-color: ButtonText }

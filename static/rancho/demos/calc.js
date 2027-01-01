@@ -23,7 +23,7 @@ export function mount(root, lang) {
         ${Object.entries(functions).map(([id, {label}]) => `
           <label class="rc-option">
             <input type="radio" name="${uid}" value="${id}" ${id==='sin'?'checked':''} aria-label="y = ${label}">
-            <span>${label}</span>
+            <span><svg aria-hidden="true" viewBox="0 0 28 16" width="28" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="${id==='sin'?'M1 8C5-2 10-2 14 8S23 18 27 8':id==='cos'?'M1 2C8 2 8 14 14 14S20 2 27 2':'M2 1Q14 28 26 1'}"/></svg>${label}</span>
           </label>`).join('')}
       </div>
     </div>
@@ -31,9 +31,19 @@ export function mount(root, lang) {
       <path class="rc-grid"></path>
       <path class="rc-axes"></path>
       <g class="rc-ticks"></g>
+      <defs>
+        <pattern id="${uid}-hatch" width="5" height="5" patternUnits="userSpaceOnUse">
+          <path d="M-1 1L1-1M0 5L5 0M4 6L6 4" stroke="#628ce8"/>
+        </pattern>
+        <clipPath id="${uid}-window"><rect class="rc-window" y="0" height="100%"/></clipPath>
+      </defs>
+      <path class="rc-tint" fill="url(#${uid}-hatch)" clip-path="url(#${uid}-window)"/>
       <path class="rc-guide"></path>
       <path class="rc-curve"></path>
-      <circle class="rc-point" r="5.5"></circle>
+      <g class="rc-cursor">
+        <circle r="12" class="rc-halo"/>
+        <circle class="rc-point" r="5.5"></circle>
+      </g>
     </svg>
     <div class="rc-controls">
       <label class="rc-slider">
@@ -53,7 +63,9 @@ export function mount(root, lang) {
   const factor = find('factor')
   const probe = find('probe')
   const curve = find('curve')
-  const point = find('point')
+  const cursor = find('cursor')
+  const band = find('window')
+  const tint = find('tint')
   const guide = find('guide')
   let selected = functions.sin
   let width, height
@@ -68,8 +80,9 @@ export function mount(root, lang) {
     const x = probe.valueAsNumber
     const y = f(x)
     const coord = `x = ${fmt(x)}, y = ${fmt(y)}`
-    point.setAttribute('cx', px(x))
-    point.setAttribute('cy', py(y))
+    cursor.setAttribute('transform', `translate(${px(x)} ${py(y)})`)
+    band.setAttribute('x',px(Math.min(0,x)))
+    band.setAttribute('width',Math.abs(px(x)-px(0)))
     guide.setAttribute('d', `M${px(x)} ${py(0)}V${py(y)}H${px(0)}`)
     find('x').textContent = fmt(x)
     find('y').textContent = fmt(y)
@@ -86,6 +99,7 @@ export function mount(root, lang) {
       path += `${i ? 'L' : 'M'}${px(x).toFixed(2)} ${py(f(x)).toFixed(2)}`
     }
     curve.setAttribute('d', path)
+    tint.setAttribute('d', `${path}V${py(0)}H${px(-3.5)}Z`)
     find('a').textContent = fmt(factor.valueAsNumber, 1)
     readPoint()
   }

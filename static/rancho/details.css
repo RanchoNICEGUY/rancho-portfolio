@@ -231,3 +231,80 @@ button.play-control:active{transform:none}
 .film-cut .text-link{margin-top:0}
 .editor-control{color:var(--ink)}
 .editor-still .recorded{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+
+
+/* Interactive studies. Their own paper, ink and image treatment are local to the viewer. */
+.demo[data-demo]{
+  --study-blue:#143ed5;--study-ink:#111e3a;--study-rule:#bdcce6;
+  --study-mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  container-type:inline-size;min-width:0;border-radius:0;padding:0;
+  color-scheme:light;background:transparent;color:var(--study-ink);
+}
+.demo[data-demo]:not(:has(*)){color:var(--ink)}
+.demo[data-demo] :is(input,select,textarea,button,a):focus-visible{outline:3px solid var(--study-blue);outline-offset:2px}
+.demo[data-demo=anki],.demo[data-demo=templates]{background:#f0f5ff}
+.demo .study-card{
+  position:relative;isolation:isolate;display:grid;align-content:center;align-items:center;
+  grid-template-columns:minmax(120px,34%) minmax(0,1fr);gap:12px 6%;
+  color:inherit;background:none;min-height:255px;width:100%;padding:clamp(18px,5cqi,36px);
+  border-radius:0;font-weight:620;letter-spacing:-.02em;text-align:left;justify-items:start;overflow:hidden;
+}
+.demo .study-card:active{transform:none}
+.demo .study-card .card-graphic{grid-row:1/4;width:100%}
+.demo .study-card .specimen{display:block;width:100%;height:auto}
+.demo .study-card>strong{
+  font-size:clamp(22px,4.6cqi,31px);font-weight:720;line-height:1.22;letter-spacing:-.032em;
+  max-width:24ch;overflow-wrap:break-word;text-wrap:balance
+}
+.demo .study-card>strong:lang(zh){line-height:1.38;letter-spacing:0}
+.demo .study-card>small{display:flex;align-items:center;gap:10px;font-weight:650;color:var(--study-blue);font-size:14px}
+.demo .study-card .side{font:600 12px/1.5 var(--study-mono);text-transform:uppercase;letter-spacing:.08em;color:#485b7b}
+.demo .study-card .action{margin-top:6px}
+.demo .study-card .action svg{transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+.demo .study-card.is-answer .action svg{transform:rotate(-180deg)}
+.demo .iris{transition:transform .46s cubic-bezier(.2,.8,.2,1)}
+.demo .is-answer .iris{transform:scale(.58)}
+.demo .beam{transition:stroke-dashoffset .46s}
+.demo .is-answer .beam{stroke-dashoffset:-30}
+.demo .study-toolbar,.demo .mode-switch{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px clamp(8px,3cqi,20px);border-top:1px solid var(--study-rule);flex-wrap:nowrap}
+.demo .study-toolbar button,.demo .mode-switch button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;
+  background:transparent;color:var(--study-ink);border-radius:0;font-weight:650;font-size:14px;padding:4px 8px
+}
+.demo [data-flash=prev] svg{transform:scaleX(-1)}
+.demo .study-toolbar span{font:600 14px/1.4 var(--study-mono);min-width:48px}
+.demo .mode-switch{gap:16px;justify-content:flex-start;border:0;border-bottom:1px solid var(--study-rule);padding-block:0}
+.demo .mode-switch button[aria-pressed=true]{background:none;color:var(--study-blue);box-shadow:inset 0 -2px}
+.demo[data-demo=templates]{background:#f6f6f2}
+.demo[data-demo=templates] .study-card{display:flex;flex-direction:column;align-items:start;justify-content:center;padding-bottom:clamp(75px,14cqi,105px)}
+.demo[data-demo=templates] .side{display:none}
+.demo[data-demo=templates] strong{max-width:78%}
+.demo[data-demo=templates] mark{white-space:nowrap;padding:0 .12em;background:#ffdfb9;border-radius:0;color:inherit}
+.demo[data-demo=templates] .card-graphic{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.demo .tide{position:absolute;inset:auto 0 0;width:100%;height:clamp(90px,19cqi,145px);transition:transform .7s cubic-bezier(.2,.72,.3,1);transform-origin:bottom}
+.demo .moon{position:absolute;width:19%;right:5%;top:26%;transition:transform .75s cubic-bezier(.2,.72,.3,1)}
+.demo .is-answer .moon{transform:translate(-14%,-17%) rotate(38deg)}
+.demo .is-answer .tide{transform:scaleY(1.23)}
+@container(max-width:460px){
+ .demo .study-card{grid-template-columns:1fr;text-align:center;justify-items:center;gap:10px;min-height:303px}
+ .demo .study-card .card-graphic{grid-row:auto;width:120px}
+ .demo[data-demo=templates] .study-card{min-height:260px;text-align:left}
+ .demo[data-demo=templates] .card-graphic{width:100%}
+ .demo .moon{width:21%;right:2%;top:44%}
+}
+@container(max-width:300px){
+ .demo .study-toolbar button{gap:4px;padding-inline:4px;font-size:13px}
+ .demo .mode-switch{gap:4px}
+}
+@media(hover:hover){
+ .demo .study-card:hover .action span{text-decoration:underline;text-underline-offset:4px}
+ .demo .study-toolbar button:hover,.demo .mode-switch button:hover{color:var(--study-blue)}
+}
+@media(prefers-reduced-motion:reduce){
+ .demo .study-card *{transition:none}
+}
+@media(forced-colors:active){
+ .demo .mode-switch button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
+ .demo .study-toolbar button,.demo .mode-switch button,.demo .study-card{border:1px solid ButtonText}
+ .demo .tide,.demo .moon,.demo .specimen{forced-color-adjust:none}
+}

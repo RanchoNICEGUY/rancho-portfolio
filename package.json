@@ -13,7 +13,8 @@
     "test": "node --test test/*.test.mjs",
     "check:ui": "node scripts/check-ui.mjs",
     "check:motion": "node scripts/check-motion.mjs",
-    "check:reels": "node scripts/check-reels.mjs"
+    "check:reels": "node scripts/check-reels.mjs",
+    "check:studies": "node scripts/check-studies.mjs"
   },
   "devDependencies": {
     "axe-core": "4.11.4",

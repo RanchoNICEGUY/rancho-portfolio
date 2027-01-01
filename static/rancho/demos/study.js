@@ -200,6 +200,7 @@ function exam(view, t, name, events) {
       </select>
       <button type="button" class="sd-flag" aria-pressed="false" aria-label="${t('Flag this question','标记本题')}">${flag}<span>${t('Flag','标记')}</span></button>
     </div>
+    <div class="sd-progress" aria-hidden="true"></div>
     <div class="sd-meta">
       <span class="sd-index"></span>
       <span class="sd-score"></span>
@@ -248,6 +249,12 @@ function exam(view, t, name, events) {
     const subject = session.courses[id].title
     course.value = id
     updateFlag()
+    const bars = Array.from({length:result.total},(_,i)=>{
+      const bar = document.createElement('i')
+      if (i===state.index) bar.className = 'current'
+      return bar
+    })
+    $('.sd-progress').replaceChildren(...bars)
     field.dataset.course = id
     field.dataset.index = position
     index.textContent = `${position} / ${result.total}`
@@ -305,7 +312,7 @@ function clock(view, t, name, events) {
   const presets = [1,5,25]
   const minute = t(' min',' 分钟')
   view.innerHTML = `
-    <fieldset class="sd-presets">
+    <div class="sd-widget-layout"><fieldset class="sd-presets">
       <legend class="sd-hidden">${t('Duration','计时时长')}</legend>
       ${presets.map(n=>`<label class="sd-preset">
         <input type="radio" name="${name}" value="${n * 60}" ${n===25?'checked':''}>
@@ -313,11 +320,14 @@ function clock(view, t, name, events) {
     </fieldset>
     <div class="sd-dial">
       <svg aria-hidden="true" viewBox="0 0 208 208" fill="none">
-        <circle cx="104" cy="104" r="100" class="sd-track" stroke-width="6"/>
-        <circle cx="104" cy="104" r="100" class="sd-arc" stroke-width="6" stroke-linecap="round"
+        <circle cx="104" cy="104" r="99" class="sd-track" stroke-width="1"/>
+        <circle cx="104" cy="104" r="99" class="sd-arc" stroke-width="2" stroke-linecap="round"
           pathLength="1000" stroke-dasharray="1000 1000" transform="rotate(-90 104 104)"/>
         <circle cx="104" cy="104" r="88" class="sd-ticks" stroke-width="7"
           pathLength="600" stroke-dasharray="1.5 8.5" transform="rotate(-90 104 104)"/>
+        <circle cx="104" cy="104" r="85" class="sd-five" stroke-width="13"
+          pathLength="600" stroke-dasharray="1.5 48.5" transform="rotate(-90 104 104)"/>
+        <circle cx="104" cy="5" r="4.25" class="sd-hand"/>
       </svg>
       <div class="sd-time" role="timer" aria-label="${t('Time left','剩余时间')}">25:00</div>
       <div class="sd-state" role="status" aria-atomic="true"></div>
@@ -325,23 +335,27 @@ function clock(view, t, name, events) {
     <div class="sd-commands">
       <button type="button" class="sd-button sd-toggle"></button>
       <button type="button" class="sd-reset">${restart}${t('Reset','重置')}</button>
-    </div>`
+    </div></div>`
 
   const $ = s=>view.querySelector(s)
   const field = $('.sd-presets')
   const toggle = $('.sd-toggle')
   const dial = $('.sd-time')
   const progress = $('.sd-arc')
+  const hand = $('.sd-hand')
   const state = $('.sd-state')
   function updateTime() {
     const seconds = Math.ceil(remaining / 1000)
     const pad = n=>String(n).padStart(2,'0')
     dial.textContent = pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60)
-    progress.setAttribute('stroke-dashoffset',String(1000 * (1 - remaining / total)))
+    const elapsed = 1 - remaining / total
+    progress.setAttribute('stroke-dashoffset',String(1000 * elapsed))
+    hand.setAttribute('transform',`rotate(${-360*elapsed} 104 104)`)
   }
   function updateState() {
     const running = deadline !== null
     field.disabled = running
+    view.classList.toggle('is-focusing',running)
     const complete = remaining === 0
     const fresh = remaining === total
     state.textContent = running ? t('Focusing','专注中') : complete ? t('Time’s up','计时结束') :
