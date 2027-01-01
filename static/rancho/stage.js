@@ -5,6 +5,8 @@ const quiet=()=>root.classList.contains('motion-off')
 const all=s=>[...document.querySelectorAll(s)]
 const one=s=>document.querySelector(s)
 const limit=(x,a,b)=>Math.min(b,Math.max(a,x))
+// A partial response can expose dimensions before it can supply a texture.
+const loaded=img=>Boolean(img?.complete&&img.naturalWidth>0)
 const sliceCount=120
 const vertex=`attribute vec3 position;
 attribute vec3 surface;
@@ -281,14 +283,14 @@ export function setupStage(signal,initial={}){
    const center=Math.round(pose.travel)
    for(let i=center-range;i<=center+range;i++){
      const offset=i-pose.travel,img=sources[((i%captions.length)+captions.length)%captions.length]
-     if(!img.naturalWidth||(Math.abs(offset)-.56)*geometry.screen>geometry.width*.55)continue
+     if(!loaded(img)||(Math.abs(offset)-.56)*geometry.screen>geometry.width*.55)continue
      strip(mesh,offset,geometry,pose)
      renderer.panel(img,mesh)
    }
    floor.style.setProperty('--distance',(-pose.travel*125+pose.x*18).toFixed(2)+'px')
    floor.style.setProperty('--pitch',(64+pose.y*3).toFixed(2)+'deg')
    line.style.transform=`scaleX(${(pose.travel+1)/captions.length})`
-   const isReady=sources[current]?.naturalWidth>0
+   const isReady=loaded(sources[current])
    surface.classList.toggle('painted',isReady)
  }
  function show(index,animate=true){
@@ -308,7 +310,10 @@ export function setupStage(signal,initial={}){
    fallback.alt=''
    fallback.width=Number(original.getAttribute('width'))
    fallback.height=Number(original.getAttribute('height'))
+   inspect.dataset.title=name
+   fallback.addEventListener('load',()=>fallback.classList.add('available'),{once:true})
    fallback.src=original.src
+   if(loaded(fallback))fallback.classList.add('available')
    inspect.querySelector('img')?.remove()
    inspect.prepend(fallback)
    section.dataset.selected=active.dataset.feature
@@ -408,9 +413,9 @@ export function setupStage(signal,initial={}){
      started=true
      for(const mark of section.querySelectorAll('img.mark'))mark.loading='eager'
      for(const img of sources){
-       img.fetchPriority='auto'
-       img.loading='eager'
        on(img,'load',redraw)
+       img.fetchPriority=img===sources[current]?'high':'auto'
+       img.loading='eager'
      }
    }
    mountCanvas()
@@ -476,5 +481,11 @@ export function setupStage(signal,initial={}){
    trigger?.kill();halt()
    renderer?.stop()
  })
- return {refresh:resize,state:()=>({index:current})}
+ // Reconcile a browser fragment jump before the next frame can hide the
+ // original project link and drop keyboard focus.
+ function restore(){
+   if(!trigger||trigger.end<=trigger.start)return
+   sync((scrollY-trigger.start)/(trigger.end-trigger.start),true)
+ }
+ return {refresh:resize,restore,state:()=>({index:current})}
 }

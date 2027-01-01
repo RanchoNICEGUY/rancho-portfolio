@@ -27,7 +27,7 @@ async function journey(lang,mobile){
   summary.layouts.push(row)
   const report=e=>row.errors.push(e)
   page.on('pageerror',e=>report(e.message))
-  page.on('console',m=>{if(m.type()==='error')report(m.text().slice(0,160))})
+  page.on('console',m=>{if(m.type()==='error'||m.text().includes('texImage2D'))report(m.text().slice(0,160))})
   page.on('response',r=>{if(r.status()>=400)report([r.status(),new URL(r.url()).pathname])})
   const snap=async name=>{if(dir)await page.screenshot({path:join(dir,key+'-'+name+'.png')})}
   const wait=ms=>page.waitForTimeout(ms)
@@ -124,7 +124,8 @@ async function journey(lang,mobile){
     }
     assert.equal(new Set(curtains).size,3)
     row.iris=curtains
-    await to('#work')
+    await click('.to-work')
+    await page.locator('#work:target').waitFor()
     await page.locator('.projection.painted').waitFor()
     row.renderer=await read('.projection','data-projection')
     const points=[0,1,2,3,4,5,4,3,2,1,0]
@@ -133,6 +134,7 @@ async function journey(lang,mobile){
       await project(langIds[index])
       await wait(420)
       await requireImages('work-'+index,'.inspect img,.caption:not([hidden]) img.mark')
+      await page.locator('.projection.painted').waitFor()
       const result=await page.evaluate(()=>{
         const get=s=>document.querySelector(s),caption=get('.caption:not([hidden])')
         return {id:get('#work').dataset.selected,caption:caption.dataset.feature,alt:get('.inspect').getAttribute('aria-label'),
@@ -143,6 +145,23 @@ async function journey(lang,mobile){
       assert.ok(result.logo&&result.width>1000&&result.id===result.caption&&result.extra===0&&Math.abs(result.pin)<2,JSON.stringify(result))
       if(row.order.length<6)await snap('exhibit-'+index)
       row.order.push(result)
+      if(index===5){
+        const top=await page.evaluate(()=>scrollY)
+        await click('#work [data-open="vocabulary"]')
+        await page.locator('#viewer[open] .real-shots').waitFor()
+        await click('#viewer [data-go-demo]')
+        await wait(650)
+        if(mobile)await click('#viewer [data-close]')
+        else await page.keyboard.press('Escape')
+        await page.locator('#viewer').waitFor({state:'hidden'})
+        // Check after native fragment navigation and gallery easing have both settled.
+        await wait(950)
+        row.restored=await page.evaluate(()=>({
+          id:document.querySelector('#work').dataset.selected,focus:document.activeElement.dataset.open,
+          anchor:location.hash,y:scrollY
+        }))
+        assert.deepEqual(row.restored,{id:'vocabulary',focus:'vocabulary',anchor:'#work',y:top})
+      }
     }
     assert.deepEqual(row.order.map(v=>v.id),points.map(i=>langIds[i]))
     assert.ok(Math.abs(row.order[0].progress-row.order.at(-1).progress)<2,'反向位移')

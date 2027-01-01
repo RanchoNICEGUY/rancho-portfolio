@@ -221,6 +221,11 @@ try{
     await wait(p,'#viewer .study-card')
     await p.keyboard.press('Escape')
     await p.locator('#viewer').waitFor({state:'hidden'})
+    // The first frame can still show the previous caption while the browser
+    // is scrolling to a fragment. Check again once the gallery has settled.
+    await p.waitForTimeout(720)
+    assert.equal(await p.locator('#work').getAttribute('data-selected'),'anki')
+    assert.equal(await p.evaluate(()=>document.activeElement.dataset.open),'anki')
     await click(p,'.skip-reel')
     await p.waitForURL('**#catalog')
     for(const id of ids){

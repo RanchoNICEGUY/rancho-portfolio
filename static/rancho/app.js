@@ -102,8 +102,12 @@ function mount(initial={}) {
     bookmark=null
     if(focus&&saved)requestAnimationFrame(()=>{
       if(signal.aborted||viewer.open||!saved.node.isConnected||location.hash!==saved.anchor)return
-      if(document.activeElement!==document.body&&document.activeElement!==saved.node)return
+      // #work 等原生锚点会在 popstate 之后取得焦点并重置页面位置。
+      // 此时恢复打开项，但保留用户已主动移向其他控件的焦点。
+      const focused=document.activeElement
+      if(focused!==document.body&&focused!==saved.node&&focused!==document.querySelector(':target'))return
       if(Number.isFinite(saved.top))scrollTo({top:saved.top,behavior:'instant'})
+      if(saved.node.closest('#work'))stage.restore()
       const box=saved.node.getBoundingClientRect()
       if(box.top<0||box.bottom>innerHeight)saved.node.scrollIntoView({block:'center',behavior:'instant'})
       saved.node.focus({preventScroll:true})
