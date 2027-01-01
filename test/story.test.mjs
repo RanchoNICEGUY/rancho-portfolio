@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { page } from '../src/page.mjs'
-import { origin,avatar,brand,images,socials } from '../src/profile.mjs'
+import { origin,avatar,brand,images,socials,sourceImages } from '../src/profile.mjs'
 import { github } from '../src/content.mjs'
 import { routes } from '../src/manifest.mjs'
 
@@ -105,5 +105,31 @@ test('分享图与结构化数据对应本人、原头像和六个公开社交�
         html.split('property="og:'+key+'" content="')[1].split('"')[0])
     }
     assert.doesNotMatch(html,/birthDate|"Organization"|AggregateRating|schoolEmail/)
+  }
+})
+
+test('产品实图和本站演示分开，实图只可引用已列明的应用截图',()=>{
+  for(const html of documents){
+    const entries=[...html.matchAll(/<template data-id="([^"]+)">([\s\S]*?)<\/template>/g)]
+    assert.equal(entries.length,9)
+    for(const [,id,content] of entries){
+      const [product,example]=content.split('<section class="case-demo js"')
+      assert.ok(example.includes('data-example-title'))
+      assert.ok(example.includes('data-demo="'+id+'"'))
+      assert.doesNotMatch(product,/data-demo=|<canvas|<iframe|<video/)
+      const images=[...product.matchAll(/<img[^>]+src="\/rancho\/assets\/work\/([\w-]+)\.webp"/g)].map(m=>m[1])
+      assert.deepEqual(images,sourceImages[id]||[])
+      assert.equal(product.includes('data-go-demo'),images.length>0)
+      assert.equal((product.match(/<img\b/g)||[]).length,images.length)
+    }
+    const selected=html.split('class="gallery-zone"')[1].split('class="film-tools')[0]
+    const slides=[...selected.matchAll(/data-feature="([^"]+)">([\s\S]*?)<\/article>/g)]
+    assert.equal(slides.length,6)
+    for(const [,id,section]of slides){
+      assert.ok(section.includes('/logos/'+brand[id]))
+      const media=[...section.matchAll(/src="\/rancho\/assets\/work\/([\w-]+)\.webp"/g)].map(m=>m[1])
+      assert.ok(media.length&&media.every(key=>sourceImages[id].includes(key)),id)
+      if(id==='vocabulary')assert.deepEqual(media,['jap-live'])
+    }
   }
 })

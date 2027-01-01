@@ -8,7 +8,7 @@ export const packages=new Map([
 export const expected=new Set([
   'site.css','story.css','story.js','stage.js','details.css','app.js','demos.js',
   ...['converter','study','clock','vocabulary','calc','atlas'].flatMap(n=>['demos/'+n+'.js','demos/'+n+'.css']),
-  'fonts/manrope-latin.woff2','fonts/OFL.txt','person/rancho.png',
+  'fonts/manrope-latin.woff2','fonts/OFL.txt','person/rancho.png','person/rancho.webp',
   ...marks.map(n=>'logos/'+n),...Object.keys(images).map(n=>'work/'+n+'.webp'),
   ...archive.map(n=>'archive/shot-'+n+'-800.webp'),
   'share/rancho-zh.png','share/rancho-en.png'

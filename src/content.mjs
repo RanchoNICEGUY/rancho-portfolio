@@ -103,8 +103,8 @@ export function makeContent(lang) {
       stack:'HTML · JavaScript · Office Open XML',
       kind:t('Browser tool','浏览器工具'),
       demo:t('Make a vocabulary deck','制作日语课件'),
-      note:t('This version builds a PPTX file in your browser. Your words stay on this device.','这个版本在浏览器内生成 PPTX 文件，词表不会上传。'),
-      links:[repo('JAP_to_ppt'),[t('Full tool (Chinese)','打开完整工具'),'https://ranchoniceguy.github.io/JAP_to_ppt/']]
+      note:t('This separate example creates a PPTX in your browser. For the editor shown above, open JAP_to_ppt.','这个独立示例在浏览器里生成 PPTX，词表不会上传。要使用上图中的编辑器，请打开 JAP_to_ppt 原站。'),
+      links:[[t('Open JAP_to_ppt (Chinese)','打开 JAP_to_ppt 原站'),'https://ranchoniceguy.github.io/JAP_to_ppt/'],repo('JAP_to_ppt')]
     }
   ]
   return { lang, t, projects }

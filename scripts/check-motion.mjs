@@ -22,7 +22,7 @@ async function journey(lang,mobile){
   const context=await browser.newContext({viewport:{width,height},locale:lang==='en'?'en-US':'zh-CN',isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'})
   const page=await context.newPage()
   const key=lang+'-'+width
-  page.setDefaultTimeout(live?25000:8500)
+  page.setDefaultTimeout(live?45000:8500)
   const row={key,images:[],order:[],errors:[]}
   summary.layouts.push(row)
   const report=e=>row.errors.push(e)
@@ -55,11 +55,16 @@ async function journey(lang,mobile){
     row.revision=await read('html','data-build')
     assert.ok(/^[a-f0-9]{16}$/.test(row.revision))
     await wait(450)
-    const current=()=>page.evaluate(()=>{
-      const y=document.querySelector('.role').getBoundingClientRect().top
-      return [...document.querySelectorAll('.role span')].find(s=>Math.abs(s.getBoundingClientRect().top-y)<2)?.textContent
-    })
-    const first=await current()
+    // 首个采样时刻可能落在切换中途，读取完全进入基线的一行。
+    const stableRole=async(exclude)=>{
+      const value=await page.waitForFunction(prev=>{
+        const y=document.querySelector('.role').getBoundingClientRect().top
+        const node=[...document.querySelectorAll('.role span')].find(s=>s.textContent!==prev&&Math.abs(s.getBoundingClientRect().top-y)<2)
+        return node?.textContent||false
+      },exclude)
+      return value.jsonValue()
+    }
+    const first=await stableRole(null)
     const face=()=>page.locator('.portrait').evaluate(n=>getComputedStyle(n).transform)
     if(!mobile){
       await page.mouse.move(width*.22,height*.42)
@@ -69,11 +74,7 @@ async function journey(lang,mobile){
       await wait(550)
       assert.notEqual(await face(),left,'头像跟随鼠标')
     }
-    await page.waitForFunction(prev=>{
-      const y=document.querySelector('.role').getBoundingClientRect().top
-      return [...document.querySelectorAll('.role span')].some(s=>s.textContent!==prev&&Math.abs(s.getBoundingClientRect().top-y)<2)
-    },first)
-    row.role=[first,await current()]
+    row.role=[first,await stableRole(first)]
     assert.ok(row.role.every(Boolean)&&row.role[0]!==row.role[1])
     await snap('identity')
     await click('[data-pause]')
@@ -82,10 +83,20 @@ async function journey(lang,mobile){
     assert.equal(await page.locator('.role').isVisible(),false)
     await click('[data-pause]')
     assert.equal(await read('[data-pause]','aria-pressed'),'false')
+    row.network=[]
+    const requireImages=async (label,selector)=>{
+      // 记录网络解码与动画结束之间的差值，检查原始宽度和全部图片。
+      const before=await page.evaluate(sel=>[...document.querySelectorAll(sel)].map(i=>i.naturalWidth),selector)
+      assert.ok(before.length>0)
+      const t=Date.now()
+      await page.waitForFunction(sel=>[...document.querySelectorAll(sel)].every(i=>i.complete&&i.naturalWidth>0),selector)
+      row.network.push({label,before,extraMs:Date.now()-t})
+    }
     const progress=[]
     for(const [i,id] of ['.scene-0','.scene-1','.scene-2','.scene-3'].entries()){
       await page.locator('[data-moment="'+i+'"]').evaluate(el=>el.scrollIntoView({block:'center'}))
       await wait(320)
+      await requireImages('story-'+i,id+' img')
       const state=await page.evaluate(id=>{
         const elm=document.querySelector(id),line=document.querySelector('.lifeline-ink')
         return {fraction:line.getBoundingClientRect().height/line.parentNode.getBoundingClientRect().height,
@@ -121,6 +132,7 @@ async function journey(lang,mobile){
       await to('#work',index/5)
       await project(langIds[index])
       await wait(420)
+      await requireImages('work-'+index,'.inspect img,.caption:not([hidden]) img.mark')
       const result=await page.evaluate(()=>{
         const get=s=>document.querySelector(s),caption=get('.caption:not([hidden])')
         return {id:get('#work').dataset.selected,caption:caption.dataset.feature,alt:get('.inspect').getAttribute('aria-label'),

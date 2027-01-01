@@ -202,6 +202,10 @@ function mount(initial={}) {
       const id=el.dataset.open
       history.pushState({ranchoModal:true,lang:routeLang(),fromHash:location.hash,source:sourceOf(el),scrollTop:scrollY},'','#project-'+id)
       openCase(id,el)
+    }else if(el.matches('[data-go-demo]')&&viewer.open){
+      const title=body.querySelector('[data-example-title]')
+      title.focus({preventScroll:true})
+      title.scrollIntoView({block:'start',behavior:root.classList.contains('motion-off')||reduce.matches?'instant':'smooth'})
     }else if(el.matches('[data-close]')){
       event.preventDefault()
       dismiss()

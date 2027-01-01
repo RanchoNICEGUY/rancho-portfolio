@@ -1,5 +1,5 @@
 import { github, base } from './content.mjs'
-import { avatar, assets, languagePath, images, brand, sourceImages } from './profile.mjs'
+import { portraitImage, assets, languagePath, images, brand, sourceImages } from './profile.mjs'
 const paths = {
   arrow: 'M4 12h16m-7-7 7 7-7 7',
   diagonal: 'M5 19 19 5M6 5h13v13',
@@ -61,10 +61,10 @@ export function sourceProjects({t}){
 
 export const photo=(key,alt,cls='',loading='lazy')=>{
   const [w,h]=images[key]
-  return `<img class="${cls}" src="${assets}/work/${key}.webp" alt="${escapeText(alt)}" width="${w}" height="${h}" loading="${loading}" decoding="async">`
+  return `<img class="${cls}" src="${assets}/work/${key}.webp" alt="${escapeText(alt)}" width="${w}" height="${h}" loading="${loading}" decoding="async" fetchpriority="low">`
 }
 export const logo=(id,size=40)=>brand[id]?`<img alt="" class="mark" src="${assets}/logos/${brand[id]}" loading="lazy" width="${size}" height="${size}">`:''
-export const portrait=(cls='')=>`<img class="${cls}" src="${avatar}" width="643" height="592" alt="" fetchpriority="high">`
+export const portrait=(cls='')=>`<img class="${cls}" src="${portraitImage}" width="643" height="592" alt="" fetchpriority="high">`
 export function language(t){
  return `<a class="locale" href="${languagePath(t('zh','en'))}" lang="${t('zh-CN','en')}" hreflang="${t('zh-CN','en')}" data-switch>${t('中文','English')}</a>`
 }
@@ -92,20 +92,20 @@ export function projectShots(p,t){
  if(!keys)return ''
  const note={
    anki:t('Anki Workshop and sample cards. The current editor may differ from these earlier screens.','Anki 小工坊与示例卡片。部分画面来自早期工作台，以实际工具为准。'),
-   exam:t('Local build with original practice questions. Independent of College Board.','本地版本使用自编练习题，与 College Board 无关。'),
+   exam:t('Local test build with my own practice questions. Independent of College Board.','本机候选版实图，题目为自编示例，与 College Board 无关。'),
    converter:t('Mac test build with sample files. No signed release yet.','Mac 试用版本，画面中均为示例文件，目前没有签名发行包。'),
-   calc:t('Mac model picker with simulated models. The emulator is not running in this image.','Mac 原生机型选择界面，画面是合成机型样例，未运行模拟器。'),
+   calc:t('Mac test build with sample entries in the model picker. The emulator is not running.','Mac 候选版机型选择界面，画面使用合成样例，未运行模拟器。'),
    widgets:t('Public library, followed by a local build with 39 interactive examples. Creators retain their rights.','先是线上目录，随后是含 39 个交互示例的本地版本。各组件版权归原作者。'),
-   vocabulary:t('The Japanese lesson editor is currently in Chinese.','日语词汇课件在线编辑界面。'),
+   vocabulary:t('The JAP_to_ppt homepage, captured with its built-in six-word example. The editor is in Chinese.','直接截自 JAP_to_ppt 在线首页，画面使用原站自带的六个示例词。'),
    templates:t('Examples from LC Learning. The 11-template source collection uses CC BY 4.0.','LC Learning 模板示例。11 套源码选集按 CC BY 4.0 授权。')
  }
- return `<section class="real-shots"><h3>${t('Inside the product','实际界面')}</h3><p>${note[p.id]}</p>
- ${keys.map((k,i)=>`<a href="${assets}/work/${k}.webp" target="_blank" rel="noopener noreferrer">${photo(k,p.title+t(' screen ',' 界面 ')+(i+1))}</a>`).join('')}</section>`
+ return `<section class="real-shots"><h3>${t('Product screenshots','产品实图')}</h3><p>${note[p.id]}</p>
+ <div class="capture-list">${keys.map((k,i)=>`<a href="${assets}/work/${k}.webp" target="_blank" rel="noopener noreferrer">${photo(k,p.title+t(' screenshot ',' 实图 ')+(i+1))}</a>`).join('')}</div></section>`
 }
 export function catalog({t,projects}){
  const meta={anki:'Web',exam:'macOS',calc:'macOS',clock:'macOS',atlas:'Web',converter:'macOS',widgets:'Web',templates:'Anki',vocabulary:'Web'}
  return `<section id="catalog" class="shell catalog" aria-labelledby="catalog-title">
-  <div class="section-top"><h2 id="catalog-title">${t('Try the work','动手试试')}</h2><p>${t('Nine interactive demos, right here in your browser.','九个可以在这里直接操作的演示。')}</p></div>
+  <div class="section-top"><h2 id="catalog-title">${t('Try the work','动手试试')}</h2><p>${t('Explore each project, then try one of nine examples built for this site.','看项目原貌，再动手试试为本站单独制作的九个示例。')}</p></div>
   <div class="index-list">${projects.map((p,i)=>`<a class="work-row" href="#project-${p.id}" data-open="${p.id}">
     <span class="row-no">${String(i+1).padStart(2,'0')}</span>
     <span class="row-logo">${logo(p.id,31)}</span>

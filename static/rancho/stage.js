@@ -303,8 +303,12 @@ export function setupStage(signal,initial={}){
    if(prior!==-1)label.textContent=name
    turns.forEach(btn=>btn.setAttribute('aria-disabled',String(index+Number(btn.dataset.turn)>last||index+Number(btn.dataset.turn)<0)))
    const original=sources[index]
-   const fallback=original.cloneNode()
-   fallback.loading='lazy';fallback.alt=''
+   const fallback=document.createElement('img')
+   fallback.loading='lazy'
+   fallback.alt=''
+   fallback.width=Number(original.getAttribute('width'))
+   fallback.height=Number(original.getAttribute('height'))
+   fallback.src=original.src
    inspect.querySelector('img')?.remove()
    inspect.prepend(fallback)
    section.dataset.selected=active.dataset.feature
@@ -402,7 +406,9 @@ export function setupStage(signal,initial={}){
  function prepare(){
    if(!started){
      started=true
+     for(const mark of section.querySelectorAll('img.mark'))mark.loading='eager'
      for(const img of sources){
+       img.fetchPriority='auto'
        img.loading='eager'
        on(img,'load',redraw)
      }
@@ -415,7 +421,7 @@ export function setupStage(signal,initial={}){
    closeEnough=entry.isIntersecting
    if(closeEnough)prepare()
    else{cancelAnimationFrame(raf);raf=0;lastTime=0}
- },{rootMargin:'85% 0px'})
+ },{rootMargin:'160% 0px'})
  rebuild()
  io.observe(section)
  for(const button of turns)on(button,'click',()=>turn(Number(button.dataset.turn)))

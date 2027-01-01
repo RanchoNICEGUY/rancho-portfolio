@@ -22,7 +22,7 @@ export function selection(t) {
    open('cue-between',t)+link(github+'/cue-between',t('Source','源码'))],
   ['exam','AP Exam Room',
    t('I made the review screen as useful as the test. A local build, shown here with my own practice questions.','我想让复盘和做题一样顺手。标上的题目，交卷后还找得到。这里是本地版本与自编练习题。'),
-   [['ap-local-answer',t('Working through a sample question','回答自编示例题')],['ap-local-review',t('Reviewing marked questions','检查已标记的题目')]],
+   [['ap-local-answer',t('Local build · Original practice question','本机候选版 · 回答自编示例题')],['ap-local-review',t('Local build · Review flagged questions','本机候选版 · 检查标记的题目')]],
    link(github+'/ap-exam-room/releases/tag/v1.1.0',t('Release v1.1.0','v1.1.0 发布页'))+demoLink('exam',t('Try demo','试做一题'))],
   ['widgets',t('Widget Studio','组件室'),
    t('An index of clocks, calendars and small tools to embed in a page. Each widget belongs to its creator.','我把时钟、日历和小工具整理到一起，让人能先试用，再嵌到自己的页面里。组件版权归各自作者。'),
@@ -30,8 +30,8 @@ export function selection(t) {
    link('https://widgets.lanche.website/',t('Browse library','浏览组件室'))+demoLink('widgets',t('Try timer','试用计时器'))],
   ['vocabulary',t('Japanese Slides','日语词汇课件'),
    t('Typing the same word twice was once too often. Now I enter a word and its reading, preview the slide and export a presentation.','给日语生词排版，每个词都要重复一遍。现在填好词和读音，就可以预览课件，导出幻灯片。'),
-   [['jap-live',t('Live lesson editor in Chinese','在线课件编辑器')]],
-   open('JAP_to_ppt',t)+demoLink('vocabulary',t('Try demo','试做一页'))]
+   [['jap-live',t('JAP_to_ppt homepage with its sample words','JAP_to_ppt 在线首页 · 自带示例词')]],
+   link(pages+'JAP_to_ppt/',t('Open JAP_to_ppt (Chinese)','打开 JAP_to_ppt 原站'))+demoLink('vocabulary',t('Interactive example','本站示例'))]
  ]
 }
 export function exhibition({t}){

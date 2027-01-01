@@ -1,4 +1,4 @@
-import { origin, prefix, assets, avatar, languagePath, socials } from './profile.mjs'
+import { origin, prefix, assets, avatar, portraitImage, languagePath, socials } from './profile.mjs'
 import { makeContent } from './content.mjs'
 import { introduction, journey, background, collaboration, learning, contact } from './story.mjs'
 import { exhibition, filmTools } from './exhibition.mjs'
@@ -12,14 +12,18 @@ function caseBody(p,t,plain=false) {
     <div class="stack">${p.stack}</div>
     ${p.links.length?`<div class="case-links">${p.links.map(([title,url])=>link(url,title)).join('')}</div>`:''}
   </div>`
-  if(plain)return `${info}${projectShots(p,t)}
+  const shots=projectShots(p,t)
+  if(plain)return `${info}${shots}
     <div class="plain-nav"><a href="#catalog">${t('Back to projects','返回项目索引')}</a>
      <a href="${languagePath(t('zh','en'))}#project-${p.id}" lang="${t('zh-CN','en')}">${t('中文','English')}</a>
     </div>`
   return `${info}
-  <div class="case-demo js"><h3>${p.demo}</h3>
-    <div class="demo" data-demo="${p.id}"></div><p class="demo-note">${p.note}</p>
-  </div>${projectShots(p,t)}`
+  ${shots?`<button class="to-example" type="button" data-go-demo>${t('Jump to the interactive example','跳到本站交互示例')} ${icon('down',17)}</button>${shots}`:''}
+  <section class="case-demo js" aria-labelledby="example-heading-${p.id}">
+    <h3 id="example-heading-${p.id}" data-example-title tabindex="-1"><span>${t('Interactive example for this site','本站独立交互示例')}</span>${p.demo}</h3>
+    <p class="demo-note">${p.note}</p>
+    <div class="demo" data-demo="${p.id}"></div>
+  </section>`
 }
 
 function structured(t,title,description,url) {
@@ -52,7 +56,9 @@ export function page(lang) {
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <title>${escapeText(title)}</title>
  <meta name="description" content="${escapeText(desc)}">
- <link rel="icon" type="image/png" href="${avatar}">
+ <link rel="stylesheet" href="${assets}/site.css">
+ <link rel="preload" href="${portraitImage}" as="image" type="image/webp" fetchpriority="high">
+ <link rel="icon" type="image/webp" href="${portraitImage}">
  <link rel="apple-touch-icon" href="${avatar}">
  <link rel="canonical" href="${url}">
  <link rel="alternate" hreflang="zh-CN" href="${origin+languagePath('zh')}">
@@ -76,9 +82,9 @@ export function page(lang) {
  <script id="schema" type="application/ld+json">${structured(t,title,desc,url)}</script>
  <link rel="preload" as="font" href="${assets}/fonts/manrope-latin.woff2" type="font/woff2" crossorigin>
  <link rel="preload" as="font" href="${assets}/fonts/instrument-italic.woff2" type="font/woff2" crossorigin>
- <link rel="stylesheet" href="${assets}/site.css">
- <link rel="stylesheet" href="${assets}/story.css">
- <link rel="stylesheet" href="${assets}/details.css">
+ <link rel="modulepreload" href="${assets}/story.js">
+ <link rel="modulepreload" href="${assets}/stage.js">
+ <link rel="modulepreload" href="${assets}/demos.js">
  <script defer src="${assets}/vendor/gsap-3151.js"></script>
  <script defer src="${assets}/vendor/scroll-trigger-3151.js"></script>
  <script type="module" src="${assets}/app.js"></script>

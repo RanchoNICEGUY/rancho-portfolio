@@ -237,6 +237,26 @@ try{
       assert.equal(...dim)
       if((w===1440&&lang==='en')||(w===390&&lang==='zh'))await audit(p,id+'-'+key)
       if (['atlas','calc','clock','exam','vocabulary'].includes(id))await snapshot(p,id+'-'+key)
+      const example=p.locator('.case-demo')
+      assert.equal(await text(p,'[data-example-title] span'),lang==='zh'?'本站独立交互示例':'Interactive example for this site')
+      const views=p.locator('#viewer .real-shots')
+      if(['atlas','clock'].includes(id)){
+        assert.equal(await views.count(),0)
+        assert.equal(await p.locator('#viewer [data-go-demo]').count(),0)
+      }else{
+        await p.waitForFunction(()=>document.querySelector('#viewer .real-shots img')?.naturalWidth>0)
+        const first=views.locator('img').first()
+        assert.ok((await first.boundingBox()).y<(await example.boundingBox()).y)
+        if(id==='vocabulary'){
+          assert.match(await first.getAttribute('src'),/\/work\/jap-live\.webp\?v=[a-f0-9]+$/)
+          assert.match(await text(p,'#viewer .real-shots p'),/JAP_to_ppt/)
+          assert.equal(await p.locator('#viewer .case-links a').first().getAttribute('href'),'https://ranchoniceguy.github.io/JAP_to_ppt/')
+          await snapshot(p,'homepage-'+key)
+        }
+        await click(p,'#viewer [data-go-demo]')
+        await p.waitForFunction(()=>document.activeElement.hasAttribute('data-example-title'))
+        await p.waitForFunction(()=>document.querySelector('[data-example-title]').getBoundingClientRect().top<innerHeight*.7)
+      }
       await verifyDemo(p,id,lang)
       await click(p,'[data-close]')
       await p.locator('#viewer').waitFor({state:'hidden'})

@@ -36,6 +36,8 @@ npm run dev
 | `src/manifest.mjs`、`scripts/build.mjs` | 文件清单、固定依赖、版本化构建 |
 | `publication/` | 本机构建输出，未纳入 Git |
 
+首屏使用原头像的无损 WebP，构建时将共享样式合并到 `site.css`。滚动接近作品展廊时，页面会提前加载作品界面和对应的标志。
+
 页面用静态 HTML 提供正文和链接。GSAP 与 ScrollTrigger 读取滚动进度，画面以原生 sticky 定位。离开展厅时停止绘制。无脚本时保留全部作品介绍、产品页面、源代码链接及截图。Blackmagic Design 认证按需从原站打开。
 
 `npm run build` 只接收公开清单中的普通文件。每次构建用输入内容计算版本，样式、主脚本、动态模块、字体和图片携带同一个版本参数。入口按 `/rancho`、`/rancho/zh` 和 `/rancho/en` 提供，资产前缀固定为 `/rancho/assets/`。只将 `publication/` 作为静态目录。原站产品、博客和证书由各自入口提供。

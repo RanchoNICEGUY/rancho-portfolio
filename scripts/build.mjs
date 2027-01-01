@@ -34,9 +34,14 @@ const block=/\/Users\/|\.env\b|[A-Za-z0-9]{32}:AA|(?:sk[-_]|ghp_)[a-zA-Z0-9_-]{2
 const raw=new Map(),hash=createHash('sha256')
 for(const file of [...published].sort()){
   const rel=file.slice(7)
-  const body=file.startsWith('assets/')
+  let body=file.startsWith('assets/')
     ? await readFile(packages.has(rel)?join(here,'node_modules',packages.get(rel)):join(assets,'rancho',rel))
     : Buffer.from(page(file==='en/index.html'?'en':'zh'))
+  // 合并阻塞首帧的样式请求。旧页面仍可独立访问原来的样式路径。
+  if(file==='assets/site.css'){
+    const sections=await Promise.all(['story.css','details.css'].map(name=>readFile(join(assets,'rancho',name))))
+    body=Buffer.concat([body,...sections])
+  }
   hash.update(file+'\0'+body.length+'\0').update(body)
   raw.set(file,body)
 }

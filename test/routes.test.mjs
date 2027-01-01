@@ -22,7 +22,10 @@ test('两种语言共享九件作品、原项目入口和交互的顺序',async(
   assert.match(en[1].links[0][1],/ap-exam-room\/releases\/tag\/v1\.1\.0$/)
   assert.match(en[2].links[0][1],/RealCalc\/releases\/tag\/v1\.0\.0$/)
   assert.match(en[3].links[0][1],/Nice-clock$/)
-  assert.match(en.at(-1).links[0][1],/JAP_to_ppt$/)
+  assert.deepEqual(en.at(-1).links.map(([,url])=>url),[
+    'https://ranchoniceguy.github.io/JAP_to_ppt/',
+    'https://github.com/RanchoNICEGUY/JAP_to_ppt'
+  ])
   for(const items of [en,zh]){
     for(const term of ['macOS 15','Apple Silicon','ROM'])assert.ok(items[2].summary.includes(term))
     for(const term of ['144','elN4ch0','Arglin','Desmos'])assert.ok(items[3].summary.includes(term))
@@ -78,7 +81,10 @@ test('发布目录仅包含清单内文件',async()=>{
     if(/\.(css|js)$/.test(name)){
       let source=removeDigest(built.toString())
       if(name==='rancho/app.js')source=source.replace(/const revision='[a-f0-9]{16}'/,"const revision='__SITE_BUILD__'")
-      assert.equal(source,raw.toString())
+      if(name==='rancho/site.css'){
+        const sections=await Promise.all(['story.css','details.css'].map(n=>readFile(new URL('../static/rancho/'+n,import.meta.url))))
+        assert.equal(source, Buffer.concat([raw,...sections]).toString())
+      }else assert.equal(source,raw.toString())
     }
     else assert.deepEqual(raw,built)
   }

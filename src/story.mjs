@@ -50,8 +50,8 @@ function timelineMedia(t,n){
   `<div class="beginnings"><span class="age-num">13</span><span class="age-note">${t('years old','岁')}</span><div class="age-photo">${portrait()}</div>
    <svg viewBox="0 0 530 360" fill="none" aria-hidden="true"><path pathLength="1" d="M152 70C-22 163 5 318 190 310S544 151 489 76C454 28 351 19 257 47M283 22L245 48L290 55"/></svg></div>`,
   `<div class="study-images notes-planes">${frame('anki-overview',t('Anki Workshop editor','Anki 小工坊工作台'),'distance')}${frame('templates-qa',t('A spaced repetition question and answer','关于间隔重复的问答模板'),'near')}</div>`,
-  `<div class="study-images exam-planes">${frame('ap-local-answer',t('Original question in the local AP Exam Room build','AP 模考室本机自编题目'),'distance')}${frame('ap-local-review',t('Reviewing flagged answers','练习复盘与标记功能'),'near')}</div>`,
-  `<div class="study-images today-planes">${frame('widgets-live',t('Widget Studio library','组件室在线目录'),'distance')}${frame('jap-live',t('Japanese slides with a live preview','日语课件实时预览'),'near')}</div>`
+  `<div class="study-images exam-planes">${frame('ap-local-answer',t('AP Exam Room test build with an original question','AP 模考室本机候选版 · 自编题目'),'distance')}${frame('ap-local-review',t('Reviewing flagged answers','练习复盘与标记功能'),'near')}</div>`,
+  `<div class="study-images today-planes">${frame('widgets-live',t('Widget Studio library','组件室在线目录'),'distance')}${frame('jap-live',t('JAP_to_ppt homepage showing the sample slide','JAP_to_ppt 在线首页实图'),'near')}</div>`
  ]
  return `<div class="milestone-scene scene-${n}">${units[n]}</div>`
 }
