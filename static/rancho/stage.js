@@ -1,4 +1,4 @@
-import { inkFrame } from './folio.js'
+import { inkFrame, printSample } from './folio.js'
 // One continuous strip of real product screens. Each vertex carries eye distance,
 // texture coordinates and surface light. The same projection runs on 2D canvas.
 const root=document.documentElement
@@ -55,7 +55,7 @@ function createGPU(canvas){
      gl.clear(gl.COLOR_BUFFER_BIT)
    },
    panel(img,mesh){
-     const dynamic=img instanceof HTMLCanvasElement
+     const dynamic=img instanceof HTMLCanvasElement&&!img.dataset.cover
      const pixels=dynamic&&img.dataset.mosaic!==undefined
      const existing=dynamic?liveTexture:textures.get(img)
      if(!existing){
@@ -155,7 +155,7 @@ function strip(mesh,offset,geometry,pose){
 function booth(signal,on,surface,inspect,captions,draw,original,initial,intent){
  const control=one('.screen-control'),button=control.querySelector('button')
  const seen=new Set(initial.seen)
- let index=-1,player,screen,maker,timer,inView=false,manual=Boolean(initial.manual)
+ let index=-1,player,screen,maker,timer,inView=false,waiting=false,manual=Boolean(initial.manual)
  function paint(node){
    screen=node
    if(node&&original()){
@@ -163,17 +163,29 @@ function booth(signal,on,surface,inspect,captions,draw,original,initial,intent){
    }else inspect.querySelector('canvas')?.remove()
    draw()
  }
+ function allowed(){
+   return !signal.aborted&&inView&&player&&!seen.has(index)&&!manual&&!quiet()&&intent()&&!document.hidden&&
+     !navigator.connection?.saveData&&!/2g/.test(navigator.connection?.effectiveType)&&!document.querySelector('dialog[open]')
+ }
+ // The recording never preempts a pixel reveal, even if the full-sized print
+ // arrived later than the first animation deadline. A real painted frame resumes it.
+ function begin(){
+   if(!allowed())return
+   const photo=captions[index].querySelector('.originals img')
+   if(!loaded(photo)){photo.addEventListener('load',arm,{once:true,signal});return}
+   if(!original()&&surface.dataset.picture!=='screen'){waiting=true;return}
+   seen.add(index)
+   player.begin()
+ }
  function arm(){
+   waiting=false
    clearTimeout(timer)
-   if(!inView||!player||seen.has(index)||manual||quiet()||!intent()||document.hidden||
-     navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType))return
-   timer=setTimeout(()=>{
-     if(document.querySelector('dialog[open]')||document.hidden||!inView||quiet()||!intent())return
-     const photo=captions[index].querySelector('.originals img')
-     if(!loaded(photo)){photo.addEventListener('load',arm,{once:true,signal});return}
-     seen.add(index)
-     player.begin()
-   },1580)
+   if(allowed())timer=setTimeout(begin,1580)
+ }
+ function presented(){
+   if(!waiting)return
+   waiting=false
+   timer=setTimeout(begin,180)
  }
  function bind(){
    player?.dispose()
@@ -181,6 +193,7 @@ function booth(signal,on,surface,inspect,captions,draw,original,initial,intent){
    if(!maker||index<0||signal.aborted)return
    const source=captions[index].querySelector('.originals')
    player=maker({source,button,paint,poster:source.querySelector('img'),engage:state=>{
+     waiting=false
      seen.add(index)
      clearTimeout(timer)
      if(state===1||state===2)manual=true
@@ -189,6 +202,7 @@ function booth(signal,on,surface,inspect,captions,draw,original,initial,intent){
    arm()
  }
  function pause(){
+   waiting=false
    clearTimeout(timer)
    player?.pause()
  }
@@ -211,7 +225,7 @@ function booth(signal,on,surface,inspect,captions,draw,original,initial,intent){
  on(window,'portfolio-motion',arm)
  on(signal,'abort',()=>{clearTimeout(timer);io.disconnect();player?.dispose()})
  return {
-   pause,setup,arm,
+   pause,setup,arm,presented,
    select(i){
      index=i
      control.querySelector('.take').textContent=captions[index].querySelector('.originals').dataset.take
@@ -355,12 +369,13 @@ export function setupStage(signal,initial={}){
  const {gsap,ScrollTrigger}=window
  const section=one('#work'),surface=one('.projection'),floor=one('.floor'),inspect=one('.inspect')
  const captions=all('.caption'),sources=captions.map(el=>el.querySelector('.originals img'))
- const prints=captions.map(()=>new Image())
+ const prints=captions.map(()=>new Image()),samples=[]
+ const cover=i=>loaded(prints[i])?prints[i]:samples[i]
  // A faster UI request must not briefly replace the print. If a cover is very
  // late or unavailable, leave the product on view instead of covering it again.
  const missing=new Set(),deadlines=new Map()
  function fallback(index){
-   if(loaded(prints[index])||signal.aborted)return
+   if(cover(index)||signal.aborted)return
    missing.add(index)
    redraw()
  }
@@ -381,16 +396,17 @@ export function setupStage(signal,initial={}){
  const intent=()=>!fine.matches||overPrint||inspect.matches(':focus-visible')
  const reveal=()=>{
    if(!intent()||quiet()||!closeEnough||signal.aborted||unfoldAt||current<0||!renderer)return
-   if(!loaded(sources[current])||!loaded(prints[current]))return
+   if(!loaded(sources[current])||!cover(current))return
    unfoldAt=performance.now()
    redraw()
  }
  function waitForScreen(){
    clearTimeout(coverTimer)
+   coverTimer=0
    if(!intent()||!closeEnough||unfoldAt||quiet()||signal.aborted||current<0)return
    const box=surface.getBoundingClientRect()
    if(box.top>innerHeight*.5||box.bottom<innerHeight*.25)return
-   coverTimer=setTimeout(reveal,overPrint?60:770)
+   if(cover(current)&&loaded(sources[current]))coverTimer=setTimeout(()=>{coverTimer=0;reveal()},overPrint?60:770)
  }
  const simple=()=>quiet()||!renderer
  const cinema=booth(signal,on,surface,inspect,captions,draw,simple,initial,intent)
@@ -436,18 +452,18 @@ export function setupStage(signal,initial={}){
    const center=Math.round(pose.travel)
    for(let i=center-range;i<=center+range;i++){
      const id=((i%captions.length)+captions.length)%captions.length
-     const offset=i-pose.travel,img=sources[id],print=prints[id]
+     const offset=i-pose.travel,img=sources[id],print=cover(id)
      if((Math.abs(offset)-.56)*geometry.screen>geometry.width*.55)continue
      const movie=i===current&&cinema.frame()
      const ready=loaded(img)
      let panel=movie||(ready?img:null)
      if(movie)unfoldAt=-1
-     if(!movie&&!missing.has(id)&&!loaded(print)){
+     if(!movie&&!missing.has(id)&&!print){
        if(ready&&!deadlines.has(id))deadlines.set(id,setTimeout(()=>fallback(id),1800))
        if(i===current)surface.dataset.picture='pending'
        continue
      }
-     if(loaded(print)&&!missing.has(id)&&!movie){
+     if(print&&!missing.has(id)&&!movie){
        if(i!==current||!unfoldAt||!ready)panel=print
        else if(unfoldAt>0){
          const t=limit((performance.now()-unfoldAt)/620,0,1)
@@ -462,17 +478,19 @@ export function setupStage(signal,initial={}){
      if(i===current)surface.dataset.picture=movie?'recording':panel===mosaic?'pixels':panel===print?'cover':'screen'
      strip(mesh,offset,geometry,pose)
      renderer.panel(panel,mesh)
+     if(i===current&&panel===img)cinema.presented()
    }
    floor.style.setProperty('--distance',(-pose.travel*125+pose.x*18).toFixed(2)+'px')
    floor.style.setProperty('--pitch',(64+pose.y*3).toFixed(2)+'deg')
    line.style.transform=`scaleX(${(pose.travel+1)/captions.length})`
-   const isReady=Boolean(cinema.frame())||loaded(sources[current])||loaded(prints[current])
+   const isReady=Boolean(cinema.frame()||cover(current))||(missing.has(current)&&loaded(sources[current]))
    surface.classList.toggle('painted',isReady)
  }
  function show(index,animate=true){
    if(current===index)return
    const prior=current
    current=index
+   if(cover(index))missing.delete(index)
    unfoldAt=0
    surface.dataset.picture='pending'
    waitForScreen()
@@ -603,15 +621,22 @@ export function setupStage(signal,initial={}){
          redraw()
        })
        const print=prints[i]
-       on(print,'load',()=>{
+       const url=captions[i].querySelector('.originals').dataset.cover
+       function inkReady(){
          clearTimeout(deadlines.get(i))
-         if(i===current)waitForScreen()
+         if(missing.delete(i)&&i===current&&surface.dataset.picture==='screen')unfoldAt=-1
+         if(i===current&&!coverTimer)waitForScreen()
          redraw()
+       }
+       printSample(url,signal).then(tile=>{
+         if(!tile||signal.aborted||loaded(print))return
+         samples[i]=tile
+         inkReady()
        })
-       on(print,'error',()=>fallback(i))
+       on(print,'load',inkReady)
        print.decoding='async'
-       print.fetchPriority='low'
-       print.src=captions[i].querySelector('.originals').dataset.cover
+       print.fetchPriority=i===current?'auto':'low'
+       print.src=url
        img.fetchPriority=img===sources[current]?'high':'auto'
        img.loading='eager'
      }

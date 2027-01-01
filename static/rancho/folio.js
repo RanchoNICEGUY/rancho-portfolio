@@ -18,8 +18,9 @@ export function inkFrame(canvas,print,picture,w,h,progress,base='#101114'){
   canvas.width=cols
   canvas.height=rows
   function draw(img,fill){
-    const scale=(fill?Math.max:Math.min)(cols/img.naturalWidth,rows/img.naturalHeight)
-    const width=img.naturalWidth*scale,height=img.naturalHeight*scale
+    const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height
+    const scale=(fill?Math.max:Math.min)(cols/iw,rows/ih)
+    const width=iw*scale,height=ih*scale
     ctx.drawImage(img,(cols-width)/2,(rows-height)/2,width,height)
   }
   if(mix<1)draw(print,true)
@@ -32,12 +33,35 @@ export function inkFrame(canvas,print,picture,w,h,progress,base='#101114'){
   return true
 }
 
+// A single small contact sheet, fetched only on approach. Every crop is the
+// actual print, so a fast scroll does not expose an empty slot or the prior item.
+let paper
+const slots=[...document.querySelectorAll('[data-record]')].map(row=>row.dataset.record).sort()
+export async function printSample(url,signal){
+  if(!paper){
+    const sheet=new Image()
+    sheet.decoding='async'
+    sheet.fetchPriority='high'
+    sheet.src=new URL('./plates/folio.webp',import.meta.url).href
+    paper=sheet.decode().then(()=>sheet,()=>null)
+  }
+  const sheet=await paper
+  if(!sheet||signal.aborted||slots.length!==20)return null
+  const key=new URL(url,document.baseURI).pathname.split('/').pop().split('.')[0]
+  const i=slots.indexOf(key)
+  if(i<0)return null
+  const tile=document.createElement('canvas')
+  tile.width=180
+  tile.height=120
+  tile.dataset.cover=url
+  const ctx=tile.getContext('2d',{alpha:false})
+  if(!ctx)return null
+  ctx.drawImage(sheet,i%5*180,Math.floor(i/5)*120,180,120,0,0,180,120)
+  return tile
+}
+
 function jacket(signal,host,picture,url,{eager=false,change=()=>{}}={}){
-  const print=new Image()
-  print.alt=''
-  print.className='frontispiece'
-  print.setAttribute('aria-hidden','true')
-  print.decoding='async'
+  const sigil=host.querySelector(':scope > .entry-icon')
   const surface=document.createElement('span')
   surface.className='print-overlay'
   surface.setAttribute('aria-hidden','true')
@@ -46,20 +70,20 @@ function jacket(signal,host,picture,url,{eager=false,change=()=>{}}={}){
   surface.append(grid)
   host.append(surface)
   if(picture)host.classList.add('binding')
-  let open=false,progress=0,raf=0,start=0,observer,loaded=false,failed=false,pending=false
+  let open=false,progress=0,raf=0,start=0,observer,print=null,pending=false,expired=false,hold=false
   const canvas=Boolean(grid.getContext('2d',{alpha:false}))
   const done=()=>signal.aborted||!host.isConnected
   function present(){
     if(done())return
     cancelAnimationFrame(raf)
     raf=0
-    const clean=open&&ready(picture)
+    const clean=(open||hold)&&ready(picture)
     progress=clean?1:0
     grid.hidden=true
-    surface.hidden=clean||failed
+    surface.hidden=clean
     host.classList.remove('revealing')
-    host.classList.toggle('revealed',clean||failed)
-    change(Boolean(picture)&&(clean||failed))
+    host.classList.toggle('revealed',clean)
+    change(clean)
   }
   function advance(){
     if(done()||!picture)return
@@ -71,7 +95,8 @@ function jacket(signal,host,picture,url,{eager=false,change=()=>{}}={}){
       }
       return
     }
-    if(quiet()||!loaded||failed||!canvas||document.hidden||progress===Number(open)){
+    if(!print&&!expired)return
+    if(quiet()||!print||!canvas||document.hidden||progress===Number(open)){
       present()
       return
     }
@@ -99,30 +124,49 @@ function jacket(signal,host,picture,url,{eager=false,change=()=>{}}={}){
   }
   function load(){
     observer?.disconnect()
-    // Never keep a usable original behind a stalled decorative request.
+    // Release a ready screenshot if both artwork requests are late. A timed-out
+    // request can still supply a cover, especially on a title with no screenshot.
     const expire=()=>{
-      if(done()||loaded||failed)return
-      failed=true
+      if(done()||print||!picture)return
+      expired=true
+      picture.loading='eager'
+      if(!ready(picture))return
+      hold=true
+      if(sigil)sigil.hidden=true
       host.classList.remove('binding')
-      if(picture){picture.loading='eager';open=true}
       present()
     }
     const timer=setTimeout(expire,1800)
-    signal.addEventListener('abort',()=>clearTimeout(timer),{once:true})
-    print.src=url
-    print.decode().then(()=>{
+    if(picture)watch(signal,picture,'load',()=>{if(expired)expire()},{once:true})
+    function install(next){
+      if(done()||!next||print instanceof HTMLImageElement)return
       clearTimeout(timer)
-      if(done()||failed)return
-      loaded=true
-      grid.before(print)
+      const first=!print
+      next.className='frontispiece'
+      if(first)grid.before(next)
+      else print.replaceWith(next)
+      print=next
+      if(sigil)sigil.hidden=true
       surface.classList.add('printed')
       host.classList.remove('binding')
-    },()=>{clearTimeout(timer);expire()})
+      if(first&&open&&!hold)advance()
+    }
+    printSample(url,signal).then(install)
+    // Don't start a row's full-size request if the scroll already moved on.
+    const large=setTimeout(()=>{
+      if(done())return
+      const full=new Image()
+      full.alt=''
+      full.decoding='async'
+      full.src=url
+      full.decode().then(()=>install(full),expire)
+    },eager?115:0)
+    signal.addEventListener('abort',()=>{clearTimeout(timer);clearTimeout(large)},{once:true})
   }
   watch(signal,window,'portfolio-motion',present)
   if(eager)load()
   else{
-    observer=new IntersectionObserver(([entry])=>{if(entry.isIntersecting)load()},{rootMargin:'240px'})
+    observer=new IntersectionObserver(([entry])=>{if(entry.isIntersecting)load()},{rootMargin:'320px'})
     observer.observe(host)
   }
   signal.addEventListener('abort',()=>{
@@ -132,7 +176,8 @@ function jacket(signal,host,picture,url,{eager=false,change=()=>{}}={}){
     host.classList.remove('binding','revealing','revealed')
   },{once:true})
   return show=>{
-    if(!picture||done()||failed)return
+    if(!picture||done())return
+    hold=false
     if(open===show&&progress===Number(show))return
     open=show
     advance()
@@ -257,7 +302,7 @@ export function projectIndex(signal,initial='all'){
      picture.loading='lazy'
      picture.fetchPriority='low'
      picture.src=shot
-     picture.addEventListener('load',()=>{picture.classList.add('decoded');sigil.hidden=true},{once:true,signal:session})
+     picture.addEventListener('load',()=>picture.classList.add('decoded'),{once:true,signal:session})
      image.append(picture)
    }
    open=jacket(session,image,picture,cover,{eager:true,change:clean=>{

@@ -316,7 +316,8 @@ a[data-cover]{position:relative;isolation:isolate}
 .print-overlay,.print-overlay>.frontispiece{opacity:0;transition:opacity .22s ease}
 .print-overlay.printed,.print-overlay.printed>.frontispiece,.revealing>.print-overlay{opacity:1}
 .print-overlay>.frontispiece,.print-overlay>canvas{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}
-.print-overlay>canvas{image-rendering:pixelated}
+.print-overlay>canvas:not(.frontispiece){image-rendering:pixelated}
+.print-overlay>canvas.frontispiece{image-rendering:auto}
 .print-overlay>.frontispiece{transform:none!important;outline:0!important}
 .editor-still>.recorded{z-index:2}
 .editor-still:has(>.recorded) .print-overlay{display:none}

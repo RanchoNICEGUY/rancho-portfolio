@@ -262,3 +262,16 @@ test('三种本机预览与已发布版本有不同的图片路径、名称与�
   }
  }
 })
+
+test('合图的二十个位置只能指向相应印版，首屏不加载合图',()=>{
+ const base='/rancho/assets/'
+ const order=[...routes.keys()].filter(k=>k.startsWith(base+'prints/')).map(k=>k.split('/').pop().split('.')[0]).sort()
+ assert.equal(routes.get(base+'plates/folio.webp'),'assets/plates/folio.webp')
+ assert.equal(order.length,20)
+ for(const doc of documents){
+   const entries=[...doc.matchAll(/data-record="([\w-]+)"[^>]*data-cover="([^"]+)"/g)]
+   assert.deepEqual(entries.map(m=>m[1]).sort(),order)
+   for(const [,id,url]of entries)assert.equal(url,base+'prints/'+id+'.webp')
+   assert.equal(doc.includes('plates/folio.webp'),false)
+ }
+})

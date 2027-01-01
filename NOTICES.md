@@ -48,7 +48,7 @@
 ## 字符艺术与项目目录
 
 - `letters.js` 是本站原创的 Canvas 2D 字符绘制程序。三种曲面及进入作品展厅前的字符波形均由程序实时生成。首屏在三种图形之间连续变化。
-- `prints/` 的 20 张纸面插画为本站逐件生成的 AI 装饰封面。它们与 `work/` 中的真实软件截图分开保存。`src/marks.mjs` 对已有标志的项目引用原文件，其余小图形用来区分目录条目，不代表官方商标。
+- `prints/` 的 20 张纸面插画为本站逐件生成的 AI 装饰封面。`plates/folio.webp` 将它们按不含扩展名的文件名排序，缩放为 180 × 120 像素，按每行五幅、共四行打包，仅用于等待高清封面的短暂预览。它们与 `work/` 中的真实软件截图分开保存。`src/marks.mjs` 对已有标志的项目引用原文件，其余小图形用来区分目录条目，不代表官方商标。
 - `previews/` 中的 5 张图是句间、遮页和日语词汇课件的本机新版实拍，使用示例内容，保留画面尺寸与工具栏。对应公开原版和原操作录像仍可查看。新版预览仅用于个人作品展示，产品媒体不附带额外开源授权。
 - `widgets/` 的 39 张实图来自[组件室](https://widgets.lanche.website/)中署名 **Lan Che Studio** 的项目。[公开目录](https://widgets.lanche.website/catalog.json)将这些组件标为 MIT。浏览器录入的是合成示例或组件的初始设置，演示日期固定。古诗文保留作者署名。本页没有收录全库中其他 194 个组件的截图或源文件。
 - `work/quota.webp`、`work/quota-en.webp`、`work/flashcards.webp` 分别是 LC Learning 的[额度续航计算器](https://www.lanche.website/tools/quota-calculator)中英画面和[间隔重复问答](https://www.lanche.website/flashcards)实图，使用示例输入。模板区的 11 条链接指向 [LC Learning 原创模板](https://github.com/RanchoNICEGUY/anki-card-templates/tree/main/decks)的公开文件页，其授权为 CC BY 4.0。

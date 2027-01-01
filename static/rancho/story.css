@@ -287,6 +287,7 @@
 .proof-frame:disabled{cursor:default;opacity:1}
 .proof-frame[aria-pressed=true]{cursor:zoom-out}
 .proof-surface{background:#101114;display:grid;place-items:center;position:absolute;inset:0}
+.proof-surface>.entry-icon{align-self:center;justify-self:center;transform:scale(1.4)}
 .proof-screen{position:absolute;inset:0;height:100%;width:100%;opacity:0;object-fit:contain}
 .proof-screen.decoded{opacity:1}
 .proof-view figcaption{display:flex;align-items:baseline;justify-content:flex-start;gap:6px 14px;flex-wrap:wrap;min-height:52px;max-width:var(--rail);margin:auto;padding-top:14px;font-size:clamp(12px,.99vw,17px);line-height:1.5}
