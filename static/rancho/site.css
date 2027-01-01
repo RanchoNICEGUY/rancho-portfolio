@@ -33,7 +33,7 @@ html:has(dialog[open]){overflow:hidden}
 .skip:focus{z-index:40;position:absolute;top:20px;left:16px;background:var(--surface);padding:12px;border-radius:8px}
 ::selection{background:#b5d7ff;color:#102139}
 .shell{width:min(calc(100% - var(--gutter) * 2),1320px);margin-inline:auto}
-.site-head,.site-head nav,.head-actions,.identity,.out,.theme,.menu-btn,.contact-link,.locale,.hero-actions,.primary,.section-head,.work-row,.enter,.about-title,.foot-row,.top,.ask,.dialog-contact{display:flex;align-items:center}
+.site-head,.site-head nav,.head-actions,.identity,.out,.theme,.menu-btn,.locale,.hero-actions,.primary,.section-head,.work-row,.enter,.about-title,.foot-row,.top{display:flex;align-items:center}
 :root.recoloring *{transition-duration:0s!important}
 .site-head{position:relative;z-index:5;height:var(--bar);gap:clamp(20px,3.8vw,70px);font-size:15px;font-weight:650;letter-spacing:-.025em}
 .identity{gap:12px;font-size:21px;font-weight:800;letter-spacing:-.045em;margin-right:auto}
@@ -41,13 +41,12 @@ html:has(dialog[open]){overflow:hidden}
 .site-head nav{gap:clamp(20px,2.6vw,40px)}
 .site-head nav a,.locale{min-height:44px;display:flex;align-items:center}
 .out{gap:5px;width:fit-content}
-.out .icon,.ask .icon,.top .icon,.contact-link .icon{transition:transform .2s var(--ease)}
+.out .icon,.top .icon{transition:transform .2s var(--ease)}
 .head-actions{gap:clamp(10px,1.4vw,22px)}
 .theme,.menu-btn,.locale{min-width:44px;min-height:44px;justify-content:center;flex:none}
 .theme,.menu-btn{border-radius:100%}
 .theme .icon-sun,:root[data-theme=dark] .theme .icon-moon,.menu-btn,.menu-btn .icon-close,.menu-btn[aria-expanded=true] .icon-menu{display:none}
 :root[data-theme=dark] .theme .icon-sun,.menu-btn[aria-expanded=true] .icon-close{display:inline}
-.contact-link{border-radius:100px;padding:12px 20px;min-height:46px;gap:12px;background:var(--ink);color:var(--paper);white-space:nowrap}
 .showcase{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1.02fr);column-gap:clamp(30px,5vw,88px);grid-template-rows:auto 1fr}
 .intro{display:flex;align-items:flex-start;justify-content:center;flex-direction:column;grid-row:1;grid-column:1;min-height:clamp(530px,calc(89svh - var(--bar)),920px);padding:42px 0 clamp(58px,9svh,95px)}
 h1,h2,h3{line-height:1.1;letter-spacing:-.055em;font-weight:750}
@@ -74,9 +73,9 @@ h2{font-size:clamp(36px,3.7vw,58px)}
 .enter{margin-left:auto;flex:none;justify-content:center;width:42px;height:42px;border-radius:100%;transition:background-color 180ms ease,color 180ms ease}
 .work-row.is-selected .enter{color:var(--blue);background:var(--soft)}
 .about{padding:clamp(62px,8vw,130px) 0;background:var(--soft)}
-.about-grid,.inquiry{display:grid;grid-template-columns:1fr 1.24fr;gap:clamp(30px,8vw,122px);align-items:start}
+.about-grid{display:grid;grid-template-columns:1fr 1.24fr;gap:clamp(30px,8vw,122px);align-items:start}
 .about-title{gap:22px}
-.about-body p,.service>p{font-size:clamp(19px,1.78vw,27px);line-height:1.5;letter-spacing:-.035em;text-wrap:pretty}
+.about-body p{font-size:clamp(19px,1.78vw,27px);line-height:1.5;letter-spacing:-.035em;text-wrap:pretty}
 .about-body p+p{font-size:clamp(16px,1.3vw,20px);line-height:1.6;color:var(--sub);margin-top:20px;letter-spacing:-.012em}
 .tool-list{list-style:none;display:flex;flex-wrap:wrap;gap:28px clamp(24px,3vw,54px);margin-top:44px;align-items:start;width:fit-content}
 .tool-list li{display:grid;justify-items:center;gap:14px;font-size:14px;font-weight:620}
@@ -84,9 +83,6 @@ h2{font-size:clamp(36px,3.7vw,58px)}
 .logo img{object-fit:contain}
 .logo sup{position:absolute;right:-4px;top:-3px;font-size:11px}
 :root[data-theme=dark] .tool-list{background:#f7fafb;padding:24px;border-radius:18px;color:#1e2426}
-.inquiry{padding-block:clamp(74px,9vw,148px)}
-.service{min-width:0}
-.service>p{font-size:clamp(19px,1.56vw,25px);margin-top:26px;max-width:27em;line-height:1.55}
 details{margin-top:26px}
 summary{font-weight:650;padding:9px 0;width:fit-content}
 summary::marker{color:var(--blue)}
@@ -103,8 +99,7 @@ details p{margin-top:12px;font-size:16px;line-height:1.65;color:var(--sub)}
 .resources a{min-height:32px}
 .top{margin-left:auto;gap:9px;min-height:44px}
 .fallback article{padding:40px 0;border-top:1px solid var(--rule);scroll-margin-top:16px}
-.fallback>p,.static-note{font-size:15px;line-height:1.65;color:var(--sub);margin-bottom:18px}
-html.ready .static-note,html:not(.ready) #notice{display:none}
+.fallback>p{font-size:15px;line-height:1.65;color:var(--sub);margin-bottom:18px}
 .plain-nav{display:flex;gap:12px 24px;flex-wrap:wrap;margin-top:18px}
 .plain-nav a{display:flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px}
 .more-work{padding-bottom:clamp(70px,8vw,122px)}
@@ -126,16 +121,14 @@ html:not(.ready) .instrument{pointer-events:auto}
 :lang(zh-CN) h2,:lang(zh-CN) h3,:lang(zh-CN) strong{letter-spacing:-.03em;line-height:1.25}
 :lang(zh-CN) .role{letter-spacing:-.018em;font-weight:600;margin-top:22px}
 :lang(zh-CN) .lede{line-height:1.8;max-width:21em;letter-spacing:0}
-:lang(zh-CN) .about-body p,:lang(zh-CN) .service p{letter-spacing:0;line-height:1.75}
+:lang(zh-CN) .about-body p{letter-spacing:0;line-height:1.75}
 @media (hover:hover) and (pointer:fine){
-  .site-head nav a:hover,.out:hover,.locale:hover,.top:hover,.work-row:hover strong,.text-link:hover,summary:hover,.ask:hover{color:var(--blue)}
-  .contact-link:hover{background:var(--button);color:white}
+  .site-head nav a:hover,.out:hover,.locale:hover,.top:hover,.work-row:hover strong,summary:hover{color:var(--blue)}
   .theme:hover,.menu-btn:hover{background:var(--soft)}
   .primary:hover{background:var(--button-hover)}
   .work-row:hover .enter{background:var(--button);color:white}
-  .out:hover .icon,.contact-link:hover .icon{transform:translate(2px,-2px)}
+  .out:hover .icon{transform:translate(2px,-2px)}
   .top:hover .icon{transform:translateY(-2px)}
-  .ask:hover .icon{transform:translateX(2px)}
 }
 @media(max-width:1130px){
   :root{--gutter:5vw;--bar:88px}
@@ -144,7 +137,7 @@ html:not(.ready) .instrument{pointer-events:auto}
   h1{font-size:7.35vw}
   .tool-list{gap:23px}
   .work-row img{width:78px}
-  .about-grid,.inquiry{gap:6vw;grid-template-columns:.9fr 1.3fr}
+  .about-grid{gap:6vw;grid-template-columns:.9fr 1.3fr}
 }
 @media(max-width:900px){
   :root{--bar:78px}
@@ -153,7 +146,6 @@ html:not(.ready) .instrument{pointer-events:auto}
   .head-actions{gap:8px}
   .identity{font-size:18px;gap:9px}
   .identity img{width:41px;height:41px}
-  .contact-link{padding:10px 15px;gap:8px}
   .role{font-size:19px}
   .intro{min-height:510px}
   .summary{font-size:13px}
@@ -161,7 +153,7 @@ html:not(.ready) .instrument{pointer-events:auto}
   .enter{width:32px;height:32px}
   .count{display:none}
   .about-title img{width:62px;height:62px}
-  .about-grid,.inquiry{grid-template-columns:.8fr 1.25fr}
+  .about-grid{grid-template-columns:.8fr 1.25fr}
   .about-title{gap:16px}
   .about-title h2{font-size:33px}
 }
@@ -186,9 +178,8 @@ html:not(.ready) .instrument{pointer-events:auto}
   .count{display:block}
   .summary{font-size:14px}
   .work-row img{width:84px}
-  .about-grid,.inquiry,.foot-extra{grid-template-columns:1fr;gap:28px}
-  .about-body p,.service>p{font-size:19px}
-  .service>p{margin-top:18px}
+  .about-grid,.foot-extra{grid-template-columns:1fr;gap:28px}
+  .about-body p{font-size:19px}
   .tool-list{margin-top:28px;justify-content:space-between;gap:16px;width:100%}
   .tool-list li{font-size:12px;gap:8px}
   .tool-list .logo{width:44px;height:44px}
@@ -202,9 +193,7 @@ html:not(.ready) .instrument{pointer-events:auto}
   .identity span{display:none}
   .identity img{width:42px;height:42px}
   .site-head{font-size:14px}
-  .contact-link{min-height:42px;padding:8px 15px}
   .head-actions{gap:4px;min-width:0}
-  .contact-link{white-space:normal;text-wrap:balance;line-height:1.15;text-align:center;letter-spacing:-.03em}
   .hero-actions{flex-wrap:wrap;row-gap:12px}
   .about-title h2,h2{font-size:34px}
   .work-row{gap:14px}
@@ -218,9 +207,7 @@ html:not(.ready) .instrument{pointer-events:auto}
   .tool-list li:first-child{min-width:63px}
   :root[data-theme=dark] .tool-list{padding:18px 12px}
 }
-@media(max-width:440px){.contact-link .icon{display:none}}
 @media(max-width:380px){
-  .contact-link{font-size:13px;padding-inline:12px;gap:4px}
   .head-actions{gap:1px}
   .locale{font-size:13px}
   .identity img{width:36px;height:36px}

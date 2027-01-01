@@ -1,6 +1,6 @@
 import { origin, prefix, assets, languagePath } from './profile.mjs'
 import { makeContent } from './content.mjs'
-import { icon, escapeText, link, ghLink, header, device, work, sourceProjects, about, inquiry, footer } from './parts.mjs'
+import { icon, escapeText, link, ghLink, header, device, work, sourceProjects, about, footer } from './parts.mjs'
 
 function caseBody(p,t,plain=false) {
   const info=`<div class="case-text">
@@ -13,20 +13,18 @@ function caseBody(p,t,plain=false) {
   if(plain)return `${info}
     <div class="plain-nav"><a href="#work">${t('Back to work','返回作品目录')}</a>
      <a href="${languagePath(t('zh','en'))}#project-${p.id}" lang="${t('zh-CN','en')}">${t('中文','English')}</a>
-     <a href="#contact">${t('Website services','网站服务')}</a>
     </div>`
   return `${info}
   <div class="case-demo js"><h3>${p.demo}</h3>
     <div class="demo" data-demo="${p.id}"></div><p class="demo-note">${p.note}</p>
-  </div>
-  <a class="ask" href="#contact" data-ask="${p.id}">${t('Use this project as a reference','以这件作品为参考')} ${icon('arrow',18)}</a>`
+  </div>`
 }
 
 export function page(lang) {
   const content=makeContent(lang)
   const {t,projects}=content
   const title=t('Rancho Hu — Independent developer & designer','胡启岩 · 兰彻同学 — 独立开发者与设计师')
-  const description=t('Explore projects by Rancho Hu, from AI flashcards to native Mac apps. Try the interactive demos or plan a small website.','胡启岩的个人作品与网站设计服务。试用 Anki 制卡、院校地图和 Mac 工具的交互示例，了解小型网站的定制范围。')
+  const description=t('Explore projects by Rancho Hu, from AI flashcards to native Mac apps. Try nine demos and explore the source code.','胡启岩的个人作品站。试用 Anki 制卡、院校地图和 Mac 工具等九个交互示例，查看公开项目与源码。')
   return `<!doctype html>
 <html data-base="${prefix}" lang="${t('en','zh-CN')}" data-lang="${lang}">
 <head>
@@ -74,13 +72,11 @@ export function page(lang) {
   </div>
   ${sourceProjects(content)}
   ${about(content)}
-  ${inquiry(content)}
  </main>
  ${footer(content)}
  <dialog id="viewer" aria-labelledby="project-title">
    <div class="case-bar">
     <a class="locale" href="${languagePath(t('zh','en'))}" lang="${t('zh-CN','en')}" data-switch>${t('中文','English')}</a>
-    <a href="#contact" class="dialog-contact" data-ask>${t('Plan a website','定制网站')} ${icon('diagonal',16)}</a>
     <button type="button" class="close" data-close aria-label="${t('Close project','关闭作品')}" autofocus>${icon('close',22)}</button>
    </div>
    <div id="case-content"></div>

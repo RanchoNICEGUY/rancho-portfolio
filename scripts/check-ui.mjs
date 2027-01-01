@@ -16,7 +16,7 @@ if(app){app.listen(0,'127.0.0.1');await once(app,'listening')}
 const base='http://127.0.0.1:'+(app?.address().port??43172)
 const browser=await openBrowser()
 const axeSource=await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'),'utf8')
-const results={start:new Date().toISOString(),browser:browser.version(),target:usePreview?'本机预览':'静态站点',layouts:[],demos:[],inquiries:[],axe:[],offsite:[],errors:[]}
+const results={start:new Date().toISOString(),browser:browser.version(),target:usePreview?'本机预览':'静态站点',layouts:[],demos:[],axe:[],offsite:[],errors:[]}
 const pages=[]
 const ids=makeContent('en').projects.map(p=>p.id)
 const title=(id,lang)=>makeContent(lang).projects.find(p=>p.id===id).title
@@ -177,51 +177,6 @@ async function verifyDemo(p,id,lang){
   }
   results.demos.push(lang+'/'+p.viewportSize().width+'/'+id)
 }
-async function formFlow(p,lang,caseId){
-  const other=lang==='zh'?'en':'zh'
-  await click(p,'.work-row[data-open="'+caseId+'"]')
-  await wait(p,'dialog .ask')
-  await click(p,'dialog .ask')
-  await p.waitForURL('**#contact')
-  await wait(p,'#brief')
-  assert.equal(await p.locator('#reference').inputValue(),caseId)
-  const goal=lang==='zh'?'示例，有六张画的双语页面。':'A sample page with six paintings.'
-  await p.locator('#goal').fill(goal)
-  await p.locator('#timing').fill('Spring 2027')
-  await p.locator('#kind').selectOption('landing')
-  await p.locator('#languages').selectOption('both')
-  await click(p,'#draft summary')
-  const draft=await p.locator('#draft-text').inputValue()
-  for(const value of [goal,title(caseId,lang),'Spring 2027'])assert.ok(draft.includes(value))
-  await snapshot(p,'brief-'+lang)
-  const [download]=await Promise.all([p.waitForEvent('download'),click(p,'#download-brief')])
-  assert.equal(download.suggestedFilename(),'website-brief-'+lang+'.txt')
-  assert.equal((await readFile(await download.path(),'utf8')).replace(/^\uFEFF/,''),draft)
-  // 模拟浏览器允许和拒绝写入，不接触本机剪贴板。
-  await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.savedText=text}}}))
-  await click(p,'#copy-brief')
-  assert.equal(await p.evaluate(()=>window.savedText),draft)
-  assert.match(await text(p,'#result'),/尚未发送|hasn’t been sent/)
-  await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:null}))
-  await click(p,'#copy-brief')
-  assert.match(await text(p,'#result'),/手动复制|selected text/)
-  assert.ok(await p.locator('#draft-text').evaluate(el=>el.selectionEnd-el.selectionStart===el.value.length))
-  await click(p,'header [data-switch]')
-  await p.waitForFunction(other=>document.documentElement.dataset.lang===other,other)
-  assert.equal(await p.locator('#goal').inputValue(),goal)
-  assert.equal(await p.locator('#reference').inputValue(),caseId)
-  assert.ok((await p.locator('#draft-text').inputValue()).includes(title(caseId,other)))
-  assert.equal(await p.locator('#kind').inputValue(),'landing')
-  assert.equal(await p.locator('#languages').inputValue(),'both')
-  assert.equal(await p.locator('#timing').inputValue(),'Spring 2027')
-  assert.equal(new URL(p.url()).search,'')
-  assert.deepEqual(await p.evaluate(()=>Object.keys(sessionStorage)),[])
-  await p.reload()
-  await wait(p,'#brief')
-  assert.equal(await p.locator('#goal').inputValue(),'')
-  results.inquiries.push({lang,download:true,copy:true,fallback:true,relocalized:true,inMemoryOnly:true})
-}
-
 try{
   for(const [w,h,lang] of [[1440,900,'en'],[390,844,'zh'],[1440,900,'zh'],[390,844,'en']]){
     const p=await newPage(w,h,lang,{reducedMotion:'no-preference'})
@@ -258,6 +213,7 @@ try{
       }
       await click(p,target)
       await wait(p,'.demo > *')
+      assert.equal(await p.locator('dialog [data-ask],dialog [href="#contact"]').count(),0)
       assert.equal(await text(p,'#project-title'), title(id,lang))
       const dim=await p.locator('dialog').evaluate(d=>[d.scrollWidth,d.clientWidth])
       assert.equal(...dim)
@@ -273,7 +229,7 @@ try{
     await audit(p,'dark-'+key)
     await snapshot(p,'dark-'+key)
     await click(p,'[data-theme-toggle]')
-    if((w===1440&&lang==='en')||(w===390&&lang==='zh'))await formFlow(p,lang,'atlas')
+    assert.equal(await p.locator('form, #brief, #contact, [data-ask], [href="#contact"]').count(),0)
     await p.close()
   }
   for(const width of [320,375,640,768,781,820,960,1024,1280,1920]){
@@ -306,7 +262,7 @@ try{
   results.textViews=[]
   for(const lang of ['zh','en']){
     const plain=await newPage(lang==='en'?1440:390,844,lang,{reducedMotion:'reduce'})
-    const blocked=lang==='zh'?'form.js':'app.js'
+    const blocked=lang==='zh'?'device.js':'app.js'
     await plain.route('**/rancho/assets/'+blocked,route=>route.abort())
     await plain.goto(base+prefix+'/'+lang)
     const links=plain.locator('#more-work a')
@@ -331,7 +287,7 @@ try{
     const watch=await text(plain,'#baidu-upload-watch p')
     assert.match(watch,lang==='zh'?/默认只观察.+不会关机.+--retry.+每次运行最多.+3 次/:/only watches.+by default.+never shuts down.+--retry.+up to 3 .+per run/i)
     assert.match(watch,lang==='zh'?/只有启用 --retry.+暂停的上传需手动继续/:/Enable --retry.+Resume paused uploads manually/)
-    assert.ok(await plain.locator('#brief').isHidden())
+    assert.equal(await plain.locator('form, #brief, #contact, [data-ask], [href="#contact"]').count(),0)
     for(const id of ids){
       await click(plain,'.work-row[data-open="'+id+'"]')
       await wait(plain,'#project-'+id+':target')
@@ -364,7 +320,7 @@ try{
   assert.deepEqual(results.errors,[])
   assert.deepEqual(results.offsite,[])
   results.ok=true
-  console.log('通过',results.layouts.length,'个布局，',results.demos.length,'项交互，',results.axe.length,'组 axe，',results.inquiries.length,'组需求草稿。')
+  console.log('通过',results.layouts.length,'个布局，',results.demos.length,'项交互，',results.axe.length,'组 axe。')
 } catch(error){
   results.ok=false
   console.log('验收中断',results.demos.at(-1),results.axe.at(-1))

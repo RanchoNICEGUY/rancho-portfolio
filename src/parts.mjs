@@ -1,6 +1,5 @@
 import { github, base } from './content.mjs'
 import { avatar, assets, languagePath } from './profile.mjs'
-import { briefBuilder } from './brief.mjs'
 const paths = {
   arrow: 'M4 12h16m-7-7 7 7-7 7',
   diagonal: 'M5 19 19 5M6 5h13v13',
@@ -14,7 +13,6 @@ const paths = {
   close:'M5 5l14 14M19 5 5 19',
   sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0',
   moon:'M20 14.5a9 9 0 0 1-10.5-11A9 9 0 1 0 20 14.5Z',
-  mail:'M3 5h18v14H3Zm0 1 9 7 9-7',
   tick:'m5 12 5 5L20 7',
   menu:'M4 8h16M4 16h16'
 }
@@ -40,7 +38,6 @@ export function header({t}){
     <div class="head-actions">
       <button type="button" class="theme js" data-theme-toggle aria-label="${t('Toggle dark mode','切换深色模式')}" aria-pressed="false">${icon('moon',19)}${icon('sun',20)}</button>
       <a class="locale" href="${languagePath(t('zh','en'))}" lang="${t('zh-CN','en')}" hreflang="${t('zh-CN','en')}" data-switch>${t('中文','English')}</a>
-      <a class="contact-link" href="#contact"><span>${t('Plan a site','定制网站')}</span>${icon('diagonal',17)}</a>
       <button class="menu-btn js" type="button" aria-expanded="false" aria-controls="nav" aria-label="${t('Menu','菜单')}">${icon('menu',22)}${icon('close',22)}</button>
     </div>
   </header>`
@@ -133,21 +130,6 @@ export function about({t}){
         </ul>
       </div>
     </div>
-  </section>`
-}
-export function inquiry(content){
-  const {t}=content
-  return `<section class="shell inquiry" id="contact" aria-labelledby="contact-heading">
-    <div class="service">
-     <h2 id="contact-heading">${t('Need a website?','想做个网站？')}</h2>
-     <p>${t('I design and build personal sites, portfolios and small product pages. What should someone do after they land on yours?','我接个人网站、作品集和小型产品页的设计与开发。访客来到你的网站后，你最希望他们做什么？')}</p>
-     <details class="scope">
-      <summary>${t('What’s included','交付内容')}</summary>
-      <p>${t('A responsive page, one main action, a tested inquiry form and a handoff guide. We can add project pages or a second language if you need them.','基础范围包括一张适配电脑和手机的页面、一个主要操作、经收件测试的询盘表单和交接说明。项目详情页和第二语言可按需增加。')}</p>
-      <p>${t('We’ll agree on the content, timeline and cost before work begins. Hosting, translation and ongoing maintenance are separate.','开工前一起确认内容、时间和费用。托管、翻译和长期维护另行商定。')}</p>
-     </details>
-    </div>
-    ${briefBuilder(content,escapeText)}
   </section>`
 }
 export function footer({t}){

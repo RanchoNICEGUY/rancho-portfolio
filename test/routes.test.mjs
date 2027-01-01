@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { readFile, readdir } from 'node:fs/promises'
 import { page } from '../src/page.mjs'
 import { makeContent } from '../src/content.mjs'
-import { origin, prefix, languagePath, contactMailbox } from '../src/profile.mjs'
+import { origin, prefix, languagePath } from '../src/profile.mjs'
 import { routes, expected } from '../src/manifest.mjs'
 import { previewServer,security } from '../server.mjs'
 
@@ -37,7 +37,9 @@ test('语言、分享图和脚本关闭后的正文可独立访问',async()=>{
     assert.ok(html.includes('rel="canonical" href="'+origin+languagePath(locale)+'"'))
     assert.ok(html.includes('content="'+origin+prefix+'/assets/share/rancho-'+locale+'.png"'))
     assert.doesNotMatch(html,/noindex|simulation|<script[^>]+src="https:|\/Users\/|<form\b|\/api\//)
-    assert.equal(html.includes('data-mailbox='),Boolean(contactMailbox))
+    assert.doesNotMatch(html,/data-mailbox|data-ask|#contact|id="brief"|copy-brief|Plan a site|定制网站|网站需求|Website brief/)
+    assert.equal(expected.has('rancho/form.js'),false)
+    for(const [,id] of html.matchAll(/href="#([^"]+)"/g))assert.ok(html.includes('id="'+id+'"'),id)
     for(const id of ['rancho-projects','awesome-vibe-coding']){
       const source='https://github.com/RanchoNICEGUY/'+id
       assert.ok(html.includes('href="'+source+'"'))

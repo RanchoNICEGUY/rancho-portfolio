@@ -1,5 +1,4 @@
 import { setupDevice } from './device.js'
-import { mountForm } from './form.js'
 import { showDemo } from './demos.js'
 
 const root=document.documentElement
@@ -15,11 +14,10 @@ function mount(initial={}) {
   const {signal}=controller
   const on=(el,type,fn)=>el.addEventListener(type,fn,{signal})
   const lang=root.dataset.lang
-  const viewer=get('#viewer'), body=get('#case-content'), heading=get('#contact-heading')
+  const viewer=get('#viewer'), body=get('#case-content')
   const nav=get('#nav'), menu=get('.menu-btn'), theme=get('[data-theme-toggle]')
   const templates=new Map([...document.querySelectorAll('template[data-id]')].map(t=>[t.dataset.id,t]))
   let active,returnTo,unmountDemo,switching=false
-  const form=mountForm(lang,signal,initial.draft)
   // 静态文章在入口脚本不可用时提供真实锚点。交互就绪后由弹窗接管。
   get('.fallback')?.remove()
   for(const link of document.querySelectorAll('[data-open]')) link.setAttribute('aria-haspopup','dialog')
@@ -73,7 +71,6 @@ function mount(initial={}) {
     body.replaceChildren(templates.get(id).content.cloneNode(true))
     body.querySelector('[data-title]').id='project-title'
     unmountDemo=showDemo(body.querySelector('[data-demo]'),lang)
-    if(get('#brief').hidden)body.querySelector('.ask').firstChild.textContent=lang==='zh'?'查看网站服务范围 ':'View website services '
     if(!viewer.open)viewer.showModal()
     viewer.scrollTop=0
     device.refresh()
@@ -102,7 +99,7 @@ function mount(initial={}) {
   function sync(){
     const id=location.hash.slice('#project-'.length)
     if(location.hash.startsWith('#project-')&&templates.has(id))openCase(id)
-    else closeCase(location.hash!=='#contact')
+    else closeCase()
   }
   on(viewer,'cancel',e=>{e.preventDefault();dismiss()})
   on(viewer,'click',e=>{
@@ -123,8 +120,8 @@ function mount(initial={}) {
       const newLang=html.documentElement.dataset.lang
       if(!html.querySelector('#viewer')||!['zh','en'].includes(newLang))throw Error('locale')
       const origin=active&&returnTo?.matches('.screen,.view-key')?(returnTo.matches('.screen')?'.screen':'.view-key'):null
-      const snapshot={theme:root.dataset.theme,device:device.state(),draft:form.save(),origin}
-      const anchor=['#contact','#about','#more-work','#work'].find(s=>get(s).getBoundingClientRect().top<=innerHeight*.24)
+      const snapshot={theme:root.dataset.theme,device:device.state(),origin}
+      const anchor=['#about','#more-work','#work'].find(s=>get(s).getBoundingClientRect().top<=innerHeight*.24)
       const relative=anchor?get(anchor).getBoundingClientRect().top:0
       const oldScroll=scrollY
       const oldViewer=viewer.scrollTop
@@ -169,15 +166,6 @@ function mount(initial={}) {
     }else if(el.matches('[data-close]')){
       event.preventDefault()
       dismiss()
-    }else if(el.matches('[data-ask]')){
-      event.preventDefault()
-      const projectId=active
-      closeCase(false)
-      if(projectId)form.suggest(projectId)
-      history.replaceState({lang},'','#contact')
-      heading.setAttribute('tabindex','-1')
-      heading.focus({preventScroll:true})
-      get('#contact').scrollIntoView({behavior:'auto'})
     }
   })
   on(window,'popstate',()=>{
